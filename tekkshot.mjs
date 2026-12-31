@@ -6,6 +6,7 @@ import {yard} from './tekkshot-yard.mjs';
 import {city} from './tekkshot-city.mjs';
 import {chain,createChainProgress} from './tekkshot-chain.mjs';
 import {createFlightFeedback} from './tekkshot-flight-hud.mjs';
+import {DEFAULT_LOOK,loadLook,saveLook,mouseLook,keyboardLook,validateLook} from './tekkshot-look.mjs';
 import {createLandingCoach,landingCoachText} from './tekkshot-landing-coach.mjs';
 import {createMovementCombo} from './tekkshot-combo.mjs';
 import {createExhibition,exhibitionBest,recordExhibition} from './tekkshot-exhibition.mjs';
@@ -34,7 +35,8 @@ if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id o
 let courier,courierSave,interactTap=false,flightFeedback,landingCoach;
 let world,sim,recording,playback,loadedRun,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false;
 for(const job of COURIER_JOBS){const opt=document.createElement('option');opt.value=job.id;opt.textContent=job.name+' • '+job.from.name+' → '+job.to.name;$('courier-job').append(opt);}
-const pressed=new Set(),sensitivity=.0025;
+const pressed=new Set();
+let lookControls=DEFAULT_LOOK;
 let importRevision=0;
 const fields={lock:"sr50HeadingLock",auto:"autoBhop",buffer:"jumpBufferSeconds",coyote:"coyoteSeconds",crouchheight:"crouchHalfHeight",gain:"launchGain",horizontal:"launchHorizontalMax",vertical:"launchVerticalMax",airassist:"airAssist",bulletmin:"bulletMinSpeed",bulletblend:"bulletBlend",rocketimpulse:"rocketImpulse",rocketcooldown:"rocketCooldown",rocketcap:"rocketProjectionCap",wallgravity:"wallGravity",wallfall:"wallFallSpeed",glidegravity:"glideGravity",glidefall:"glideFallSpeed"};
 const fullscreen=createFullscreenControls(document,navigator.keyboard);
@@ -42,6 +44,14 @@ const slideCodes=()=>['ControlLeft','ControlRight',$('slidekey').value];
 function numeric(id,fallback){const input=$(id),value=input.valueAsNumber;return Number.isFinite(value)?Math.max(Number(input.min),Math.min(Number(input.max),value)):fallback;}
 // Guard the browser storage accessor itself (e.g. opaque/file origins).
 const local=()=>{try{return window.localStorage;}catch{return null;}};
+function showLookControls(value){
+ lookControls=value;$('look-mouse').value=String(value.mouse);$('look-keyboard').value=String(value.keyboard);$('look-invert').checked=value.invertPitch;
+}
+function updateLookControls(){
+ const candidate=validateLook({mouse:numeric('look-mouse',lookControls.mouse),keyboard:numeric('look-keyboard',lookControls.keyboard),invertPitch:$('look-invert').checked});
+ showLookControls(candidate);const stored=saveLook(local(),candidate);
+ $('notice').textContent=stored?'Look controls saved locally; current run retained.':'Look controls applied; local storage unavailable.';
+}
 function selectedProfile(){
  const p={...TEKKSHOT_DEFAULT,...(settings?.profile||{})};
  for(const [id,name] of Object.entries(fields)){const el=$(id);p[name]=el.type==='checkbox'?el.checked:numeric(id,p[name]);}
@@ -220,7 +230,7 @@ function tick(){
    if(playback.done){pause();$('notice').textContent='Replay finished: '+playback.total+' ticks • '+playback.final;}
    return;
   }
-  if(keyboardMode){lookYaw-=axis('ArrowRight','ArrowLeft')*2*sim.settings.dt;lookPitch=Math.max(-1.45,Math.min(1.45,lookPitch+axis('ArrowUp','ArrowDown')*1.5*sim.settings.dt));}
+  if(keyboardMode){[lookYaw,lookPitch]=keyboardLook(lookYaw,lookPitch,axis('ArrowRight','ArrowLeft'),axis('ArrowUp','ArrowDown'),sim.settings.dt,lookControls);}
   const input={forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight'),ctrl:slideTap||slideCodes().some(code=>pressed.has(code)),rocket:rocketTap||pressed.has('KeyE'),glide:pressed.has('KeyQ'),crouch:pressed.has('KeyV')};
   (recording||sim).step(input);flightFeedback?.observe(sim.state,input);landingCoach?.observe(sim.state);
   if(courier&&courier.result.status!=='complete'){const r=courier.observe(sim.state,interactTap);if(r.status==='complete'){courierSave=saveCourierCompletion(local(),recording.identity.sceneHash,r.id);updateCourierRecords();}}
@@ -253,7 +263,7 @@ document.addEventListener('keydown',e=>{
   pressed.add(e.code);
 });
 document.addEventListener('keyup',e=>pressed.delete(e.code));
-document.addEventListener('mousemove',e=>{if(playing&&!playback&&document.pointerLockElement===world.canvas){lookYaw-=e.movementX*sensitivity;lookPitch=Math.max(-1.45,Math.min(1.45,lookPitch-e.movementY*sensitivity));}});
+document.addEventListener('mousemove',e=>{if(playing&&!playback&&document.pointerLockElement===world.canvas){[lookYaw,lookPitch]=mouseLook(lookYaw,lookPitch,e.movementX,e.movementY,lookControls);}});
 document.addEventListener('pointerlockchange',()=>{if(playing&&!keyboardMode&&document.pointerLockElement!==world.canvas)pause();});
 document.addEventListener('pointerlockerror',()=>{pause();$('notice').textContent='Mouse capture unavailable; keyboard-only entry remains available.';});
 document.addEventListener('fullscreenchange',()=>{if(playing&&fullscreen.isOwned()&&!document.fullscreenElement)pause();});
@@ -265,7 +275,7 @@ try{
   $('backend').value=initialBackend;
   world=createWorldRenderer({container:$('world'),pixelRatio:1,backend:initialBackend});
   world.onCanvasChange(()=>{if(playing)pause();});
-  showSettings(loadTekkshotSettings(local()));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
+  showLookControls(loadLook(local()));showSettings(loadTekkshotSettings(local()));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
   const ready=await world.ready;
   $('notice').textContent='Backend: '+ready.activeBackend+' | Keyboard-only: arrows look, WASD move.';
   $('play').disabled=$('keyboard').disabled=false;
@@ -283,6 +293,8 @@ try{
   $('loadsettings').onchange=()=>readFileInput($('loadsettings'),TEKKSHOT_SETTINGS_LIMIT,raw=>changeSettings(parseTekkshotSettings(raw)));
   $('combo-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('landing-coach-enabled').onchange=updateHUD;
+  for(const id of ['look-mouse','look-keyboard','look-invert'])$(id).onchange=updateLookControls;
+  $('look-reset').onclick=()=>{showLookControls(DEFAULT_LOOK);updateLookControls();};
   $('exhibition-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('courier-enabled').onchange=$('courier-job').onchange=()=>{if(!playing)newSimulation();};
   $('passport-enabled').onchange=()=>{if(!playing)newSimulation();};

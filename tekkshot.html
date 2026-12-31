@@ -25,6 +25,9 @@
  <label>Renderer <select id="backend"><option value="webgpu">WebGPU preferred</option><option value="webgl">WebGL</option></select></label>
  <label>Alternate slide key <select id="slidekey"><option value="KeyC">C</option><option value="KeyX">X</option></select></label>
  <label><input type="checkbox" id="fullscreen"> Fullscreen gaming controls (optional)</label>
+ <label>Mouse look radians / pixel <input id="look-mouse" type="number" min=".0005" max=".01" step=".0001" value=".0025"></label>
+ <label>Keyboard turn radians / second <input id="look-keyboard" type="number" min=".5" max="5" step=".1" value="2"></label>
+ <label><input type="checkbox" id="look-invert"> Invert vertical look</label><button type="button" id="look-reset">Reset look controls</button>
  <label><input type="checkbox" id="lock"> Lock SR50 drive heading</label>
  <label><input type="checkbox" id="auto" checked> Hold Space to bhop</label>
  <label>Buffer (s) <input id="buffer" type="number" min="0" max=".3" step=".01" value=".12"></label>
