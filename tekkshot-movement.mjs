@@ -1,7 +1,8 @@
 import {accelerate,groundFriction} from './physics.mjs';
-import {dot,scale,add,normalize} from './collision.mjs';
+import {dot,scale,add,normalize as sharedNormalize} from './collision.mjs';
 
-export const TEKKSHOT_MOVEMENT_VERSION='tekkshot-movement-5';
+import {TEKKSHOT_NUMERICS as math} from './tekkshot-numerics.mjs';
+export const TEKKSHOT_MOVEMENT_VERSION='tekkshot-movement-6';
 export const TEKKSHOT_DEFAULT=Object.freeze({sr50HeadingLock:false,autoBhop:true,jumpBufferSeconds:.12,launchGain:.8,launchHorizontalMax:100,launchVerticalMax:40,approachSeconds:.12,airAssist:.8,slideImpulse:35,slideFriction:.2,bulletMinSpeed:350,bulletBlend:1,coyoteSeconds:.09,crouchHalfHeight:8,wallFallSpeed:180,wallGravity:.35,rocketImpulse:180,rocketCooldown:.32,rocketProjectionCap:650,glideGravity:.18,glideFallSpeed:90});
 const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 
@@ -17,7 +18,8 @@ export function validateTekkshotProfile(value) {
   }
   return Object.freeze(result);
 }
-const axes=yaw=>[[-Math.sin(yaw),0,-Math.cos(yaw)],[Math.cos(yaw),0,-Math.sin(yaw)]];
+const normalize=v=>sharedNormalize(v,math);
+const axes=yaw=>[[-math.sin(yaw),0,-math.cos(yaw)],[math.cos(yaw),0,-math.sin(yaw)]];
 
 /** Drive the two orthogonal components separately. No normalized diagonal command. */
 export function driveGround(relative,forward,strafe,basisYaw,sr50,dt,accel=10) {
@@ -31,7 +33,7 @@ export function driveGround(relative,forward,strafe,basisYaw,sr50,dt,accel=10) {
 
 // Broaden a deliberate forward/lateral steering window without steering idle input.
 export function driveAir(velocity,wish,strafe,cap,budget,assist) {
-  const speed=Math.hypot(velocity[0],velocity[2]);
+  const speed=math.hypot(velocity[0],velocity[2]);
   if(speed>120&&strafe&&assist) {
     const heading=[velocity[0]/speed,0,velocity[2]/speed],alignment=dot(heading,wish);
     if(alignment>0&&alignment<.75) {
@@ -43,10 +45,10 @@ export function driveAir(velocity,wish,strafe,cap,budget,assist) {
   return accelerate(velocity,wish,cap,budget);
 }
 export function bulletVelocity(velocity,yaw,pitch,minSpeed,blend) {
-  const [f]=axes(yaw),aim=[f[0]*Math.cos(pitch),Math.sin(pitch),f[2]*Math.cos(pitch)];
-  const speed=Math.hypot(...velocity),direction=speed>1e-8?normalize(velocity):aim;
+  const [f]=axes(yaw),aim=[f[0]*math.cos(pitch),math.sin(pitch),f[2]*math.cos(pitch)];
+  const speed=math.hypot(...velocity),direction=speed>1e-8?normalize(velocity):aim;
   const mixed=add(scale(direction,1-blend),scale(aim,blend));
-  return scale(Math.hypot(...mixed)>1e-8?normalize(mixed):aim,Math.max(speed,minSpeed));
+  return scale(math.hypot(...mixed)>1e-8?normalize(mixed):aim,Math.max(speed,minSpeed));
 }
 export function createTekkshotGroundController(profile,dt) {
   let held=false,buffer=0,groundSeconds=0,lockYaw=null,priorSr50=false,slideRequested=false,sliding=false,coyote=0,bufferCtrl=false,rocketHeld=false,rocketWait=0;
@@ -78,7 +80,7 @@ export function createTekkshotGroundController(profile,dt) {
         const result=driveAir(velocity,airWish,strafe,airCap,airBudget,profile.airAssist);
         // Unlimited fresh airborne rocket presses, but no impulse per held tick.
         // Projection headroom never reduces the existing velocity component.
-        const aim=[af[0]*Math.cos(pitch),Math.sin(pitch),af[2]*Math.cos(pitch)];
+        const aim=[af[0]*math.cos(pitch),math.sin(pitch),af[2]*math.cos(pitch)];
         const thrust=rocketEdge&&rocketWait<=1e-8?Math.min(profile.rocketImpulse,Math.max(0,profile.rocketProjectionCap-dot(result,aim))):0;
         if(thrust>0){
           rocketWait=profile.rocketCooldown;
@@ -100,7 +102,7 @@ export function createTekkshotGroundController(profile,dt) {
         return {velocity:result,jump:false,technique:glide?'glide':null,gravityMultiplier:glide?profile.glideGravity:1};
       }
       sliding=slideRequest&&(sliding||slideEdge);
-      let result=driveGround(groundFriction(velocity,dt,friction*(sliding?profile.slideFriction:1)),forward,strafe,driveYaw,sr50,dt,acceleration);
+      let result=driveGround(groundFriction(velocity,dt,friction*(sliding?profile.slideFriction:1),100,math),forward,strafe,driveYaw,sr50,dt,acceleration);
       if(sliding&&slideEdge)result=add(result,scale(wish,profile.slideImpulse));
       return {velocity:result,jump:false,technique:sliding?(slideEdge?'slide-start':'slide'):null};
     }
@@ -108,12 +110,12 @@ export function createTekkshotGroundController(profile,dt) {
     if(manual&&bullet){
       buffer=0;groundSeconds=0;
       const result=bulletVelocity(add(velocity,carrier),yaw,pitch,profile.bulletMinSpeed,profile.bulletBlend);
-      return {velocity:add(result,scale(carrier,-1)),jump:true,technique:'bullet-jump',approachSpeed:Math.hypot(velocity[0],velocity[2]),alignment:0,bonus:0,verticalBonus:0,launchSpeed:Math.hypot(...result)};
+      return {velocity:add(result,scale(carrier,-1)),jump:true,technique:'bullet-jump',approachSpeed:math.hypot(velocity[0],velocity[2]),alignment:0,bonus:0,verticalBonus:0,launchSpeed:math.hypot(...result)};
     }
     // Preserve actual approach velocity on the contact tick; do not inject a new
     // ground acceleration and friction cycle between successful airborne hops.
     buffer=0;
-    const speed=Math.hypot(velocity[0],velocity[2]);
+    const speed=math.hypot(velocity[0],velocity[2]);
     const horizontal=[velocity[0],0,velocity[2]];
     const alignment=speed>0?limit(dot(scale(horizontal,1/speed),wish),0,1):0;
     const approach=groundSeconds-dt>=profile.approachSeconds;

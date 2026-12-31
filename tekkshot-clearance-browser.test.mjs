@@ -17,7 +17,7 @@ try{
  await page.goto(origin+'/tekkshot.html?renderer=webgl');
  await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:20000});
  assert.match(await page.locator('#notice').textContent(),/Backend: webgl/i);
- assert.match(await page.locator('#identity').textContent(),/tekkshot-movement-5 .*tekkshot1-/);
+ assert.match(await page.locator('#identity').textContent(),/tekkshot-movement-6 .*tekkshot1-/);
  const readX=async()=>Number((await page.locator('#position').textContent()).split(' ')[1].replace(',',''));
  const waitX=async(x)=>page.waitForFunction(x=>Number(document.querySelector('#position').textContent.split(' ')[1].replace(',',''))<=x,x,{timeout:10000});
  await page.click('#keyboard');await page.keyboard.down('a');await waitX(-128);

@@ -13,8 +13,8 @@ export function optimalAngle(speed,cap,budget) {
   if(speed<=0||budget<=0)return 0;
   return Math.acos(Math.max(-1,Math.min(1,(cap-Math.min(cap,budget))/speed)));
 }
-export function groundFriction(v, dt, friction=4, stopSpeed=100) {
-  const speed=Math.hypot(v[0],v[2]);
+export function groundFriction(v, dt, friction=4, stopSpeed=100,math=Math) {
+  const speed=math.hypot(v[0],v[2]);
   const factor=speed>0?Math.max(0,speed-Math.max(speed,stopSpeed)*friction*dt)/speed:0;
   return [v[0]*factor,v[1],v[2]*factor];
 }
@@ -39,7 +39,7 @@ export function clipManifold(v, normals) {
  * is enough to stay outside that one box. Independent surfaces remain required.
  * Inconsistent opposing constraints are a crush, not an invitation to add energy.
  */
-export function projectContactVelocity(velocity, constraints, alternatives=[]) {
+export function projectContactVelocity(velocity, constraints, alternatives=[],math=Math) {
   const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),tolerance=1e-6;
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const satisfies=(v,c)=>dot(v,c.normal)>=c.minimum-tolerance,feasible=v=>constraints.every(c=>satisfies(v,c))&&alternatives.every(group=>group.some(c=>satisfies(v,c)));
@@ -47,14 +47,14 @@ export function projectContactVelocity(velocity, constraints, alternatives=[]) {
   // Every feasible branch is an intersection of half-spaces. Its closest point
   // uses at most three active planes, so the same bounded enumeration covers all
   // branches without expanding the Cartesian product of alternative groups.
-  const planes=[];for(const p of [...constraints,...alternatives.flat()])if(!planes.some(c=>Math.hypot(...c.normal.map((v,i)=>v-p.normal[i]))<=1e-10&&Math.abs(c.minimum-p.minimum)<=1e-10))planes.push(p);
+  const planes=[];for(const p of [...constraints,...alternatives.flat()])if(!planes.some(c=>math.hypot(...c.normal.map((v,i)=>v-p.normal[i]))<=1e-10&&Math.abs(c.minimum-p.minimum)<=1e-10))planes.push(p);
   let best=null,bestDistance=Infinity;
   function inspect(chosen) {
     const selected=chosen.map(i=>planes[i]),rhs=selected.map(c=>c.minimum-dot(velocity,c.normal)),a=selected[0].normal,basis=[a],amounts=[rhs[0]],lambda=[rhs[0]];
     // An orthogonal basis avoids squaring the condition number in a Gram matrix.
     // Near-opposing walls can be feasible even when 1-(a·b)^2 rounds to zero.
     if(selected.length>=2) {
-      const b=selected[1].normal,edge=cross(a,b),sine=Math.hypot(...edge);if(sine<1e-14)return;
+      const b=selected[1].normal,edge=cross(a,b),sine=math.hypot(...edge);if(sine<1e-14)return;
       const cosine=dot(a,b),second=cross(edge,a).map(v=>v/sine),amount=(rhs[1]-cosine*rhs[0])/sine;basis.push(second);amounts.push(amount);lambda[1]=amount/sine;lambda[0]=rhs[0]-cosine*lambda[1];
       if(selected.length===3) {
         const c=selected[2].normal,third=edge.map(v=>v/sine),x=dot(c,a),y=dot(c,second),z=dot(c,third);if(Math.abs(z)<1e-14)return;

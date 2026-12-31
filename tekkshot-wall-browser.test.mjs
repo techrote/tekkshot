@@ -14,7 +14,7 @@ try{
  await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
  await page.goto(origin+'/tekkshot.html?renderer=webgl');
  await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,null,{timeout:30000});
- assert.match(await page.locator('#identity').textContent(),/tekkshot-movement-5/);
+ assert.match(await page.locator('#identity').textContent(),/tekkshot-movement-6/);
  assert.match(await page.locator('#notice').textContent(),/Backend: webgl/i);
  await page.click('#keyboard');
  await page.keyboard.down('d');

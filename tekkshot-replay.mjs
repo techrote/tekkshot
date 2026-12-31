@@ -3,7 +3,7 @@
 import {createSimulation} from './simulation.mjs';
 import {TEKKSHOT_MOVEMENT_VERSION,validateTekkshotProfile} from './tekkshot-movement.mjs';
 import {canonicalStringify,hashData,captureState} from './replay.mjs';
-import {resolvedTriggerCollation} from './runtime-identity.mjs';
+import {TEKKSHOT_NUMERICS_ID} from './tekkshot-numerics.mjs';
 
 export const TEKKSHOT_REPLAY_LIMITS=Object.freeze({seconds:300,bytes:3_000_000});
 const actions=['jump','sr50','ctrl','rocket','glide','crouch'];
@@ -12,7 +12,7 @@ function descriptor(scene,settings){
  if(settings.physicsVersion!==TEKKSHOT_MOVEMENT_VERSION)throw Error('Tekkshot recording requires current Tekkshot physics');
  return {physicsVersion:settings.physicsVersion,hz:settings.hz,launch:settings.launch,gravity:settings.gravity,killY:settings.killY,
   profile:validateTekkshotProfile(settings.tekkshotProfile),...(settings.movementProfile?{movementProfile:settings.movementProfile}:{}),
-  sceneHash:hashData(scene),triggerCollation:resolvedTriggerCollation()};
+  sceneHash:hashData(scene),triggerCollation:'utf16-code-unit',numerics:TEKKSHOT_NUMERICS_ID};
 }
 export function tekkshotIdentity(scene,settings){
  const d=descriptor(scene,settings);return {...d,key:'tekkshot1-'+hashData(d)};
