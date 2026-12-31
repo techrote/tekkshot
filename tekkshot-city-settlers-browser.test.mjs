@@ -26,7 +26,16 @@ try{
  // service lane, use the gap between vats, leave through the north aisle.
  const approach=await move('w',2,-1,670);assert.ok(Math.abs(approach[2]-648)<28,JSON.stringify(approach));
  const east=await move('a',0,-1,-1000);assert.ok(Math.abs(east[0]+1020)<25,JSON.stringify(east));
- const gap=await move('w',2,-1,365);assert.ok(Math.abs(gap[2]-346.5)<20,JSON.stringify(gap));
+ let gap=await move('w',2,-1,388);
+ // Real key dispatch can lag a software-rendered frame. Coast first, then
+ // make short ordinary key pulses until comfortably inside the physical bay.
+ for(let i=0;i<12 && Math.abs(gap[2]-346.5)>7;i++){
+  const key=gap[2]>346.5?'w':'s';
+  await page.keyboard.press(key,{delay:35});
+  await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)<1,{timeout:30000});
+  gap=await position();
+ }
+ assert.ok(Math.abs(gap[2]-346.5)<=7,JSON.stringify(gap));
  if(process.env.TEKKSHOT_SETTLER_SCREENSHOT)await page.screenshot({path:process.env.TEKKSHOT_SETTLER_SCREENSHOT});
  const west=await move('a',0,-1,-1157);assert.ok(Math.abs(west[0]+1180)<25,JSON.stringify(west));
  const north=await move('w',2,-1,170);assert.ok(Math.abs(north[2]-150)<28,JSON.stringify(north));
