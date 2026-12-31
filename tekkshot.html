@@ -22,7 +22,7 @@
 </aside>
 <div class="crosshair" aria-hidden="true">+</div>
 <section id="menu" aria-label="Movement settings">
- <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: approach-powered jump, buffered landings, permissive airstrafe, directional slide, aim-directed bullet jump, contact-guided wallslide and physical crouch-hop. Hold Q to glide; tap E for directional airborne rocket correction, or enable held-E charged pulses in a custom profile. Flight telemetry shows recharge, the selected rearm mode and descent readiness; charged thrust still depends on aim and momentum. Sump Junction city is playable; combat remains future work.</p>
+ <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: approach-powered jump, buffered landings, permissive airstrafe, directional slide, aim-directed bullet jump, contact-guided wallslide and physical crouch-hop. Hold Q to glide; tap E for directional airborne rocket correction, or enable held-E charged pulses in a custom profile. Optional Q + S airbrake sheds horizontal speed without reversing; release S to resume steering. Flight telemetry shows recharge, the selected rearm mode and descent readiness; charged thrust still depends on aim and momentum. Sump Junction city is playable; combat remains future work.</p>
  <div class="form">
  <label>Profile <select id="profile"><option value="tekkshot">Tekkshot / accessible</option><option value="precision">Tekkshot / precision</option><option value="custom">Tekkshot / custom</option><option value="classic">Classic donor (same yard)</option></select></label>
  <label>Simulation <select id="hz"><option>66</option><option>100</option></select> Hz</label>
@@ -50,6 +50,7 @@
  <label>Coyote window (s) <input id="coyote" type="number" min="0" max=".2" step=".01" value=".09"></label>
  <label>Crouched half-height <input id="crouchheight" type="number" min="8" max="16" step="1" value="8"></label>
  <label>Wallslide descent target <input id="wallfall" type="number" min="60" max="600" step="10" value="180"></label>
+ <label><input type="checkbox" id="glidebrake"> Q + S airbrake (descending glide only)</label>
  <label>Glide gravity scale <input id="glidegravity" type="number" min=".05" max="1" step=".01" value=".18"></label>
  <label>Glide descent target <input id="glidefall" type="number" min="40" max="400" step="10" value="90"></label>
  </div>

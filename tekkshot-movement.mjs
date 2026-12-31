@@ -9,9 +9,9 @@ const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 /** A separate, strictly validated identity. The inherited movement profile is not reinterpreted. */
 export function validateTekkshotProfile(value) {
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid Tekkshot movement profile');
-  const heldPulse=Object.hasOwn(value,'rocketHeldPulse');
-  if(Object.keys(value).length!==Object.keys(TEKKSHOT_DEFAULT).length+Number(heldPulse)||
-    (heldPulse&&typeof value.rocketHeldPulse!=='boolean'))throw Error('Invalid Tekkshot movement profile');
+  const optional=['rocketHeldPulse','glideAirbrake'].filter(name=>Object.hasOwn(value,name));
+  if(Object.keys(value).length!==Object.keys(TEKKSHOT_DEFAULT).length+optional.length||
+    optional.some(name=>typeof value[name]!=='boolean'))throw Error('Invalid Tekkshot movement profile');
   const result={};
   for(const name of ['sr50HeadingLock','autoBhop']){
     if(typeof value[name]!=='boolean')throw Error('Invalid Tekkshot option: '+name);result[name]=value[name];
@@ -19,9 +19,9 @@ export function validateTekkshotProfile(value) {
   for(const [name,lo,hi] of [['jumpBufferSeconds',0,.3],['launchGain',0,2],['launchHorizontalMax',0,200],['launchVerticalMax',0,100],['approachSeconds',.05,.5],['airAssist',0,1],['slideImpulse',0,100],['slideFriction',0,1],['bulletMinSpeed',0,700],['bulletBlend',0,1],['coyoteSeconds',0,.2],['crouchHalfHeight',8,16],['wallFallSpeed',60,600],['wallGravity',.1,1],['rocketImpulse',0,350],['rocketCooldown',.15,2],['rocketProjectionCap',250,1200],['glideGravity',.05,1],['glideFallSpeed',40,400]]){
     if(!Number.isFinite(value[name])||value[name]<lo||value[name]>hi)throw Error('Invalid Tekkshot option: '+name);result[name]=value[name];
   }
-  // The absent/false option has the original movement-6 descriptor and exact
-  // replay identity; only the explicitly enabled custom profile gains a field.
-  if(value.rocketHeldPulse===true)result.rocketHeldPulse=true;
+  // Absent/false options retain the original movement-6 descriptors and exact
+  // replay identity; only explicitly enabled custom profiles gain fields.
+  for(const name of optional)if(value[name]===true)result[name]=true;
   return Object.freeze(result);
 }
 const normalize=v=>sharedNormalize(v,math);
@@ -107,7 +107,17 @@ export function createTekkshotGroundController(profile,dt) {
         // while descending and not in a deliberate wallslide.
         const glide=Boolean(input.glide)&&result[1]<0;
         if(glide&&result[1]<-profile.glideFallSpeed)result[1]=Math.min(-profile.glideFallSpeed,result[1]+700*dt);
-        return {velocity:result,jump:false,technique:glide?'glide':null,gravityMultiplier:glide?profile.glideGravity:1};
+        // Optional game-local airbrake: while Q and backward are held during
+        // descent, bleed actual incoming horizontal speed without reversing,
+        // steering, or manufacturing a new impulse. Release S to steer again.
+        // Rocket and verified wallslide keep their previous priority above.
+        const brake=glide&&profile.glideAirbrake===true&&forward<0;
+        if(brake){
+          const speed=math.hypot(velocity[0],velocity[2]);
+          const remain=speed>0?Math.max(0,speed-480*dt*Math.min(1,-forward))/speed:0;
+          result[0]=velocity[0]*remain;result[2]=velocity[2]*remain;
+        }
+        return {velocity:result,jump:false,technique:brake?'glide-brake':glide?'glide':null,gravityMultiplier:glide?profile.glideGravity:1};
       }
       sliding=slideRequest&&(sliding||slideEdge);
       let result=driveGround(groundFriction(velocity,dt,friction*(sliding?profile.slideFriction:1),100,math),forward,strafe,driveYaw,sr50,dt,acceleration);

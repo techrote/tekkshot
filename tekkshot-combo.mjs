@@ -30,7 +30,7 @@ export function createMovementCombo(hz){
    if(s.events.some(e=>e.tick===last&&e.type==='rocket'&&e.thrust>0))active.styles.add('Rocket');
    if(s.contact!=='GROUND'){
     active.airTicks++;
-    active.glide=s.tekkshotAction==='glide'?active.glide+1:0;
+    active.glide=(s.tekkshotAction==='glide'||s.tekkshotAction==='glide-brake')?active.glide+1:0;
     active.wall=s.tekkshotAction==='wallslide'&&s.tekkshotWall?.id?active.wall+1:0;
     if(active.glide>=duration)active.styles.add('Glide');
     if(active.wall>=duration)active.styles.add('Wall ride');
