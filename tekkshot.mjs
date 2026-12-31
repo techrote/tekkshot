@@ -11,7 +11,7 @@ import {DEFAULT_LOOK,loadLook,saveLook,mouseLook,keyboardLook,validateLook} from
 import {createLandingCoach,landingCoachText} from './tekkshot-landing-coach.mjs';
 import {createMovementCombo} from './tekkshot-combo.mjs';
 import {createExhibition,exhibitionBest,recordExhibition} from './tekkshot-exhibition.mjs';
-import {COURIER_JOBS,createCourier,courierCompleted,saveCourierCompletion} from './tekkshot-courier.mjs';
+import {COURIER_JOBS,createCourier,courierCompleted,saveCourierCompletion,courierExpressBest,recordCourierExpress} from './tekkshot-courier.mjs';
 import {PASSPORT_LANDMARKS,createPassport,readPassport,savePassport} from './tekkshot-passport.mjs';
 import {chooseSurveyTarget,surveyGuide,mountSurveyMap} from './tekkshot-wayfinding.mjs';
 import {createSpindleTrial,recordSpindleBest,spindleBest} from './tekkshot-challenge.mjs';
@@ -82,7 +82,7 @@ function newSimulation(){
   recording=options.tekkshotProfile?createTekkshotRun(activeScene,options):null;sim=recording?.sim||createSimulation(activeScene,options);$('savereplay').disabled=!recording;
   $('combo-enabled').disabled=$('landing-coach-enabled').disabled=!recording;
   $('exhibition-enabled').disabled=!recording;
-  $('courier-enabled').disabled=$('courier-job').disabled=!recording||activeMap!=='city';
+  $('courier-enabled').disabled=$('courier-job').disabled=$('courier-express').disabled=!recording||activeMap!=='city';
   $('passport-enabled').disabled=!recording||activeMap!=='city';
   $('survey-target').disabled=$('survey-map-enabled').disabled=!recording||activeMap!=='city';
   $('trial-enabled').disabled=!recording||activeMap!=='chain';
@@ -92,7 +92,7 @@ function initPresentation(){
   flightFeedback=recording?createFlightFeedback(sim.settings.tekkshotProfile,sim.settings.hz):null;
   landingCoach=recording?createLandingCoach(sim.settings.hz):null;
   chainProgress=activeMap==='chain'?createChainProgress():null;
-  courier=activeMap==='city'&&recording&&$('courier-enabled').checked?createCourier($('courier-job').value):null;courierSave=null;interactTap=false;
+  courier=activeMap==='city'&&recording&&$('courier-enabled').checked?createCourier($('courier-job').value,{hz:recording.identity.hz,express:$('courier-express').checked}):null;courierSave=null;interactTap=false;
   passport=activeMap==='city'&&recording&&$('passport-enabled').checked?createPassport(readPassport(local(),recording.identity.sceneHash)):null;passportSaved=true;
   exhibition=recording&&$('exhibition-enabled').checked?createExhibition(recording.identity):null;exhibitionSave=null;
   combo=recording&&($('combo-enabled').checked||exhibition)?createMovementCombo(recording.identity.hz):null;
@@ -143,16 +143,18 @@ function updatePassportRecords(){
 function updateCourierRecords(){
  const done=recording&&activeMap==='city'?courierCompleted(local(),recording.identity.sceneHash):[];
  $('courier-records').textContent='Completed locally: '+done.length+'/'+COURIER_JOBS.length+(done.length?' • '+COURIER_JOBS.filter(j=>done.includes(j.id)).map(j=>j.name).join(', '):'');
+ const best=recording&&activeMap==='city'?courierExpressBest(local(),recording.identity,$('courier-job').value):null;
+ if($('courier-express').checked)$('courier-records').textContent+=' | Express best: '+(best?(best.ticks/best.hz).toFixed(2)+' s':'—');
 }
 function updateCourierHUD(){
  const el=$('courier-progress');el.hidden=!courier;
  if(!courier)return;
  const r=courier.result;
- if(r.status==='complete'){el.textContent='Courier • '+r.message+(courierSave?' • saved locally':' • not saved');return;}
+ if(r.status==='complete'){el.textContent='Courier • '+r.message+(r.express?' • '+(r.elapsedTicks/r.hz).toFixed(2)+' s • '+({saved:'new local best',retained:'best retained',unavailable:'not saved',invalid:'not saved'}[courierSave]||'complete'):(courierSave?' • saved locally':' • not saved'));return;}
  const [x,,z]=sim.state.position,m=r.target;
  const distance=Math.round(Math.hypot(x-m.floor[0],z-m.floor[2]));
  const bearing=(Math.atan2(m.floor[0]-x,-(m.floor[2]-z))*180/Math.PI+360)%360;
- el.textContent='Courier • '+r.packageName+' • '+(r.status==='pickup'?'collect at ':'deliver to ')+m.name+' • '+distance+' u / '+Math.round(bearing)+'° N=−Z • floor '+m.floor[1]+' • '+(r.ready?'F to '+(r.status==='pickup'?'collect':'deliver'):r.message)+(r.losses?' • lost '+r.losses:'');
+ el.textContent='Courier • '+r.packageName+' • '+(r.status==='pickup'?'collect at ':'deliver to ')+m.name+' • '+distance+' u / '+Math.round(bearing)+'° N=−Z • floor '+m.floor[1]+' • '+(r.ready?'F to '+(r.status==='pickup'?'collect':'deliver'):r.message)+(r.express?' • Express '+(r.remainingTicks/r.hz).toFixed(1)+' s left':'')+(r.losses?' • lost '+r.losses:'');
 }
 function updatePassportHUD(){
  const el=$('passport-progress');el.hidden=!passport;
@@ -240,7 +242,7 @@ function tick(){
   if(keyboardMode){[lookYaw,lookPitch]=keyboardLook(lookYaw,lookPitch,axis('ArrowRight','ArrowLeft'),axis('ArrowUp','ArrowDown'),sim.settings.dt,lookControls);}
   const input={forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight'),ctrl:slideTap||slideCodes().some(code=>pressed.has(code)),rocket:rocketTap||pressed.has('KeyE'),glide:pressed.has('KeyQ'),crouch:pressed.has('KeyV')};
   (recording||sim).step(input);flightFeedback?.observe(sim.state,input);landingCoach?.observe(sim.state);
-  if(courier&&courier.result.status!=='complete'){const r=courier.observe(sim.state,interactTap);if(r.status==='complete'){courierSave=saveCourierCompletion(local(),recording.identity.sceneHash,r.id);updateCourierRecords();}}
+  if(courier&&courier.result.status!=='complete'){const r=courier.observe(sim.state,interactTap);if(r.status==='complete'){courierSave=r.express?recordCourierExpress(local(),recording.identity,r):saveCourierCompletion(local(),recording.identity.sceneHash,r.id);updateCourierRecords();}}
   interactTap=false;
   combo?.observe(sim.state);
   if(passport){const before=passport.result.visited.length,r=passport.observe(sim.state);if(r.visited.length!==before){passportSaved=savePassport(local(),recording.identity.sceneHash,r.visited);updatePassportRecords();}}
@@ -308,7 +310,7 @@ try{
   for(const id of ['look-mouse','look-keyboard','look-invert'])$(id).onchange=updateLookControls;
   $('look-reset').onclick=()=>{showLookControls(DEFAULT_LOOK);updateLookControls();};
   $('exhibition-enabled').onchange=()=>{if(!playing)newSimulation();};
-  $('courier-enabled').onchange=$('courier-job').onchange=()=>{if(!playing)newSimulation();};
+  $('courier-enabled').onchange=$('courier-job').onchange=$('courier-express').onchange=()=>{if(!playing)newSimulation();};
   $('passport-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('passport-guidance').onchange=()=>{updatePassportHUD();updateSurveyHUD();};
   $('survey-target').onchange=$('survey-map-enabled').onchange=updateSurveyHUD;
