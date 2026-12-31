@@ -38,3 +38,6 @@ wrapper lacked its executable; no browser evidence is claimed here.
 
 The initial aiming and acceleration tuning are intentionally configurable.
 A high-speed body remains subject to the existing world collision and speed limits.
+
+### MainRig integrated follow-up
+The combined 45 source files passed 86 native tests. Actual Chrome first approached the near-east launch pad from ordinary input at (292.6,16,699.1), outside the 42u radius. Widened visible/recoverable rings to 80--92u; all 18 focused native cases retained. The delivered Mouse4 event initially caused normal browser back navigation; scoped ordinary mouseup/auxclick handling fixes this in the tested game while leaving the browser's reserved navigation untouched elsewhere. Actual Node/Chrome scene hash initially differed in 14 decorative yaw values at sub-femtodegree precision. Quantized newly authored decorative transforms and pad direction to deterministic precision, keeping the archived legacy yard exact. Integrated real Chrome regression passed Mouse2 SR50, Shift/Space jets, ordinary nearby E launch, both middle/back mouse glide inputs, exported replay identity and full exact playback, zero page errors. No browser/OS shortcut bypass or global changes.

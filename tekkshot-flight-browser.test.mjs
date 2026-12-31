@@ -6,6 +6,7 @@ import {once} from 'node:events';
 import {readFile} from 'node:fs/promises';
 import {prepareTekkshotPlayback} from './tekkshot-replay.mjs';
 import {yard} from './tekkshot-yard.mjs';
+import {hashData} from './replay.mjs';
 const server=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'0'},stdio:['ignore','pipe','inherit']});
 let browser;
 try {
@@ -15,6 +16,7 @@ try {
  const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:20000});
  await page.goto(origin+'/tekkshot.html?renderer=webgl');await wait(()=>!document.querySelector('#keyboard').disabled);
  assert.equal(await page.locator('#flight-enabled').isChecked(),true);
+ const browserSceneHash=await page.evaluate(async()=>{const {yard}=await import('/tekkshot-yard.mjs');const {hashData}=await import('/replay.mjs');return hashData(yard);});assert.equal(browserSceneHash,hashData(yard));
  await page.click('#keyboard');await page.mouse.move(640,400);
  await page.mouse.down({button:'right'});await wait(()=>/SR50/.test(document.querySelector('#drive').textContent));await page.mouse.up({button:'right'});await wait(()=>/SR40/.test(document.querySelector('#drive').textContent));
  await page.keyboard.down('Shift');await wait(()=>/Shift jet [012]\./.test(document.querySelector('#flight-feedback').textContent));await page.keyboard.up('Shift');

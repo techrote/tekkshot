@@ -26,14 +26,14 @@ export const PLAYGROUND_SPEC=Object.freeze({
  // Launches have intentionally different virtual arcs and floor markers.
  // [id suffix, X,Z, direction X,Y,Z (normalized by builder), speed, radius].
  pads:freezeRows([
-  ['near-west',-300,650,-.27,.71,.65,620,42],
-  ['near-east',300,650,.27,.71,.65,620,42],
-  ['west-low',-1480,790,0,.70,-.714,690,46],
-  ['east-low',1480,790,0,.70,-.714,690,46],
-  ['west-high',-1888,-350,0,.74,-.672,780,48],
-  ['east-high',1888,-350,0,.74,-.672,780,48],
-  ['south-west',-760,1120,-.30,.71,.64,700,46],
-  ['south-east',760,1120,.30,.71,.64,700,46]
+  ['near-west',-300,650,-.27,.71,.65,620,80],
+  ['near-east',300,650,.27,.71,.65,620,80],
+  ['west-low',-1480,790,0,.70,-.714,690,88],
+  ['east-low',1480,790,0,.70,-.714,690,88],
+  ['west-high',-1888,-350,0,.74,-.672,780,92],
+  ['east-high',1888,-350,0,.74,-.672,780,92],
+  ['south-west',-760,1120,-.30,.71,.64,700,88],
+  ['south-east',760,1120,.30,.71,.64,700,88]
  ])
 });
 const c={ring:0xffd574,arrow:0x89ffdf,post:0x4f6b79,postLight:0xffdb8c,bracket:0x526872};
@@ -43,7 +43,9 @@ export function buildSwitchyardPlayground(spec=PLAYGROUND_SPEC){
     spec.banks.length>32||spec.pads.length>24)throw Error('Invalid Switchyard playground spec');
  const objects=[],launchPads=[],seen=new Set();
  const unique=id=>{if(!id||seen.has(id))throw Error('Duplicate playground id: '+id);seen.add(id);return id;};
- const addBox=(id,pos,size,color,yaw=0)=>objects.push({id:unique(id),kind:'facade-detail',decorative:true,pos,size,color,yaw});
+ // Authored trim/decorative geometry must hash identically in Node and browser.
+ const canonical=n=>Math.round(n*1e8)/1e8;
+ const addBox=(id,pos,size,color,yaw=0)=>objects.push({id:unique(id),kind:'facade-detail',decorative:true,pos:pos.map(canonical),size:size.map(canonical),color,yaw:canonical(yaw)});
  const line=(id,a,b,y,width,color)=>{const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
   if(len>0)addBox(id,[(a[0]+b[0])/2,y,(a[1]+b[1])/2],[len,1.5,width],color,Math.atan2(-dz,dx)*180/Math.PI);
  };
@@ -76,8 +78,8 @@ export function buildSwitchyardPlayground(spec=PLAYGROUND_SPEC){
   if(!finiteRow(row,8))throw Error('Invalid playground launch pad');
   const [suffix,x,z,dx,dy,dz,speed,radius]=row,id=unique('pg-launch-'+suffix),len=Math.hypot(dx,dy,dz),h=Math.hypot(dx,dz);
   if(!suffix||Math.abs(x)>2400||Math.abs(z)>3300||len<.5||h<.2||dy<=0||
-     speed<450||speed>850||radius<32||radius>56)throw Error('Invalid launch pad envelope');
-  const direction=[dx/len,dy/len,dz/len];
+     speed<450||speed>850||radius<32||radius>96)throw Error('Invalid launch pad envelope');
+  const direction=[dx/len,dy/len,dz/len].map(n=>Math.round(n*1e13)/1e13);
   launchPads.push({id,pos:[x,16,z],radius,direction,speed});
   // High-contrast octagonal floor outline and direction arrow are decorative.
   // Two small beacons make the interaction point readable from ground level.

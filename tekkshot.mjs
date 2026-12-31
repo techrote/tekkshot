@@ -298,7 +298,8 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{pressed.delete(e.code);ctrlModifier=e.ctrlKey;});
 const mouseGame=()=>playing&&!playback&&modern()&&(keyboardMode||document.pointerLockElement===world.canvas);
 document.addEventListener('mousedown',e=>{if(mouseGame()&&[1,2,3].includes(e.button)){e.preventDefault();pressedMouse.add(e.button);}});
-document.addEventListener('mouseup',e=>{pressedMouse.delete(e.button);});
+document.addEventListener('mouseup',e=>{if(mouseGame()&&[1,2,3].includes(e.button))e.preventDefault();pressedMouse.delete(e.button);});
+document.addEventListener('auxclick',e=>{if(mouseGame()&&[1,2,3].includes(e.button))e.preventDefault();});
 document.addEventListener('contextmenu',e=>{if(mouseGame())e.preventDefault();});
 document.addEventListener('auxclick',e=>{if(mouseGame()&&[1,2,3].includes(e.button))e.preventDefault();});
 document.addEventListener('mousemove',e=>{if(playing&&!playback&&document.pointerLockElement===world.canvas){[lookYaw,lookPitch]=mouseLook(lookYaw,lookPitch,e.movementX,e.movementY,lookControls);}});
