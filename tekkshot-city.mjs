@@ -10,7 +10,8 @@ import {SETTLER_CHUNK,buildSettlers} from './tekkshot-city-settlers.mjs';
 import {TRANSFER_CHUNK,buildTransfer} from './tekkshot-city-drydock.mjs';
 import {KILN_CHUNK,buildKiln} from './tekkshot-city-kiln.mjs';
 import {FREIGHT_LINK_CHUNK,buildFreightLink} from './tekkshot-city-freightlink.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-freightlink-v9';
+import {CROSSDECK_CHUNK,buildCrossdeck} from './tekkshot-city-crossdeck.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-crossdeck-v10';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -89,7 +90,8 @@ walk('cargo-deck',lx0,lx1,0,60,288,492,c.steel);
 slope('cargo-north-incline',lx0,lx1,110,270,[-16,-16,60,60]);
 wall('cargo-west-rail-north',lx0,lx0+10,60,84,280,330,c.hazard);
 wall('cargo-west-rail-south',lx0,lx0+10,60,84,450,500,c.hazard);
-wall('cargo-east-rail',lx1-10,lx1,60,84,280,500,c.hazard);
+wall('cargo-east-rail-north',lx1-10,lx1,60,84,280,330,c.hazard);
+wall('cargo-east-rail-south',lx1-10,lx1,60,84,450,500,c.hazard);
 for(let z=280,i=0;z<500;z+=48,i++)paint('cargo-crossplate-'+i,lx0+18,lx1-18,z,z+2,c.trim,60.2);
 // Low optional bank, gradual lead-in/lead-out and flat street beside it.
 slope('bank-south-entry',40,150,-170,-30,[-.1,38,-16,-16],c.steel,'surf');
@@ -169,7 +171,8 @@ const settlers=buildSettlers(); objects.push(...settlers.objects); const a=settl
 const transfer=buildTransfer();objects.push(...transfer.objects);const t=transfer.landmarks;
 const kiln=buildKiln();objects.push(...kiln.objects);const k=kiln.landmarks;
 const freightLink=buildFreightLink();objects.push(...freightLink.objects);const f=freightLink.landmarks;
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK]);
+const crossdeck=buildCrossdeck();objects.push(...crossdeck.objects);const v=crossdeck.landmarks;
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
@@ -195,6 +198,8 @@ export const cityWaypoints=Object.freeze({
  freightToCargo:[[-950,850],[-950,390],f.west,f.entry,f.mid,f.lip,f.cargo,[-335,570],[-335,720],[0,850],[950,850]],
  freightToNorth:[[-950,850],[-950,390],f.west,f.entry,f.mid,f.lip,f.cargo,[-335,190],[-335,45],[0,45]],
  freightReverse:[[-950,850],[-335,850],[-335,630],f.cargo,f.lip,f.mid,f.entry,f.west,[-950,390],[-950,150]],
+ crossdeckThrough:[[-950,850],[-950,390],f.west,f.entry,f.mid,f.lip,f.cargo,v.cargo,v.lip,v.mid,v.grade,v.exchangeApproach,e.west,e.center,e.east,[950,430]],
+ crossdeckReturn:[[-950,850],[0,850],[0,430],e.west,e.center,e.west,v.exchangeApproach,v.grade,v.mid,v.lip,v.cargo,f.cargo,f.lip,f.mid,f.entry,f.west,[-950,390]],
  freightClosed:[[-950,850],[-950,560],[-600,560]],
  kilnFlow:[[-950,850],[-190,850],[-140,900],[-140,1050],[-140,1140],[-100,1190],[0,1205],[100,1190],[140,1140],[140,1050],[140,930],[190,850],[400,850],[950,850]],
  kilnRound:[[-950,850],[-140,850],k.westEntry,k.westBend,k.southMid,k.eastBend,k.eastEntry,[140,850],[950,850]],
