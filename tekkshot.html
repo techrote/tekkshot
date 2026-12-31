@@ -7,9 +7,13 @@
 <div id="world"></div>
 <header><div><b>TEKKSHOT</b><span id="location"> // PRE-ALPHA / SWITCHYARD</span></div><a href="index.html">Websurf classic reference</a></header>
 <section id="telemetry" aria-label="Movement telemetry">
-  <div><strong id="speed">0</strong><small> u/s HORIZONTAL</small></div>
-  <div id="drive">GROUND // SR40</div><div id="position"></div><div id="view"></div><div id="chain-progress" hidden></div><div id="trial-progress" hidden></div><div id="combo-progress" hidden></div><div id="exhibition-progress" hidden></div><div id="passport-progress" hidden></div><div id="passport-hint" hidden></div><div id="courier-progress" hidden></div><div id="flight-feedback" hidden></div><div id="landing-coach" hidden></div><div id="survey-guide" hidden></div><div id="stats">Tick 0</div><div id="launch">No launch recorded</div>
-  <div id="identity"></div><div id="capturestatus" aria-live="polite"></div><button id="exit" hidden>Pause / exit fullscreen (Esc)</button>
+  <div id="motion-panel">
+    <div id="speed-row"><strong id="speed">0</strong><small> u/s <span class="horizontal-label">HORIZONTAL</span></small></div>
+    <div id="drive">GROUND // SR40</div><div id="flight-feedback" hidden></div><div id="launch">No launch recorded</div>
+  </div>
+  <div id="objective-panel" aria-label="Active movement and district objectives"><div id="chain-progress" hidden></div><div id="trial-progress" hidden></div><div id="combo-progress" hidden></div><div id="exhibition-progress" hidden></div><div id="passport-progress" hidden></div><div id="passport-hint" hidden></div><div id="courier-progress" hidden></div><div id="landing-coach" hidden></div><div id="survey-guide" hidden></div></div>
+  <div id="diagnostics-panel" aria-label="Detailed movement diagnostics"><div id="position"></div><div id="view"></div><div id="stats">Tick 0</div><div id="identity"></div></div>
+  <div id="session-panel"><div id="capturestatus" aria-live="polite"></div><button id="exit" hidden>Pause / exit fullscreen (Esc)</button><div id="hud-hint">H · HUD detail</div></div>
 </section>
 <aside id="survey-map" aria-label="Optional city survey map" hidden>
  <b>District survey · N ↑</b><svg id="survey-svg" role="img" aria-label="North-up overview of city structure and player heading"></svg>
@@ -23,6 +27,7 @@
  <label>Profile <select id="profile"><option value="tekkshot">Tekkshot / accessible</option><option value="precision">Tekkshot / precision</option><option value="custom">Tekkshot / custom</option><option value="classic">Classic donor (same yard)</option></select></label>
  <label>Simulation <select id="hz"><option>66</option><option>100</option></select> Hz</label>
  <label>Renderer <select id="backend"><option value="webgpu">WebGPU preferred</option><option value="webgl">WebGL</option></select></label>
+ <label>Play HUD <select id="hud-mode"><option value="compact">Compact (clear view)</option><option value="full">Detailed telemetry</option></select></label>
  <label>Alternate slide key <select id="slidekey"><option value="KeyC">C</option><option value="KeyX">X</option></select></label>
  <label><input type="checkbox" id="fullscreen"> Fullscreen gaming controls (optional)</label>
  <label>Mouse look radians / pixel <input id="look-mouse" type="number" min=".0005" max=".01" step=".0001" value=".0025"></label>
@@ -48,7 +53,7 @@
  <label>Glide descent target <input id="glidefall" type="number" min="40" max="400" step="10" value="90"></label>
  </div>
  <p class="hint" id="profilehelp">Accessible enables held jumps, generous input timing and air assist; precision keeps Tekkshot movement but requires manual landing timing and raw projected air input. Changing a tuning field creates a custom profile.</p>
- <p><kbd>W A S D</kbd> steer &nbsp; <kbd>Shift</kbd> SR50 modifier &nbsp; <kbd>Ctrl or alternate C/X</kbd> directional slide / wallslide &nbsp; <kbd>Ctrl or C/X + Space</kbd> bullet jump &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>V</kbd> crouch (hold) &nbsp; <kbd>V + Space</kbd> crouch-hop &nbsp; <kbd>E</kbd> airborne rocket &nbsp; <kbd>Q</kbd> glide &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> pause</p>
+ <p><kbd>W A S D</kbd> steer &nbsp; <kbd>Shift</kbd> SR50 modifier &nbsp; <kbd>Ctrl or alternate C/X</kbd> directional slide / wallslide &nbsp; <kbd>Ctrl or C/X + Space</kbd> bullet jump &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>V</kbd> crouch (hold) &nbsp; <kbd>V + Space</kbd> crouch-hop &nbsp; <kbd>E</kbd> airborne rocket &nbsp; <kbd>Q</kbd> glide &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> pause &nbsp; <kbd>H</kbd> HUD detail</p>
  <p class="hint">Try W then W+D, then W+D+Shift, holding until speed stabilises. Turn gently during your run-up and jump. Reverse/side braking and broad approach alignment affect actual speed. Aim up then Ctrl+Space; slide with C+W (safe in browser tabs) and release to brake. Ctrl+W may close a tab unless fullscreen gaming controls are granted. Escape returns to the menu and releases capture. Left paired rails mark a slide lane; the low yellow inspection canopy left of spawn can only be passed under crouched. Hold V and hop under low clearance; standing waits until space is free. The right raised deck and tall wall allow edge and wall practice. While descending, hold C and steer diagonally into a real wall to keep your tangent motion and slow your fall; leave its edge or release C to fall normally.</p>
  <p class="hint" id="chainhint" hidden><b>Spindle Run:</b> land on all three decks in any order. The 240-unit first gap rewards a curved SR50 run-up and jump at the gold strip. Release Space and land; slide toward the next gold strip, aim upward along the runway, C+Space, then E and hold Q as needed. Or go fast with an immediate aimed leap from a short slide. Misses land safely on the lower service floor; west ramp returns to the transfer deck, east ramp to arrival. No required technique; untimed practice reports the actual finish time and upper/recovery line. R restarts.</p>
  <div id="courier-menu" hidden><label><input type="checkbox" id="courier-enabled"> District courier contracts</label><label>Contract <select id="courier-job"></select></label><p class="hint">Reach the pickup floor and press F to collect a package. Take any route to the destination floor, then press F to deliver. A fall loses the package; return to pickup. Escape pauses, R starts the contract again. No time limit, no forced path. Completions save locally only; Classic and replay watching are unscored.</p><p id="courier-records" role="status"></p></div>

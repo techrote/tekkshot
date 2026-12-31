@@ -6,6 +6,7 @@ import {yard} from './tekkshot-yard.mjs';
 import {city} from './tekkshot-city.mjs';
 import {chain,createChainProgress} from './tekkshot-chain.mjs';
 import {createFlightFeedback} from './tekkshot-flight-hud.mjs';
+import {loadHudMode,saveHudMode,toggleHudMode} from './tekkshot-hud.mjs';
 import {DEFAULT_LOOK,loadLook,saveLook,mouseLook,keyboardLook,validateLook} from './tekkshot-look.mjs';
 import {createLandingCoach,landingCoachText} from './tekkshot-landing-coach.mjs';
 import {createMovementCombo} from './tekkshot-combo.mjs';
@@ -44,6 +45,12 @@ const slideCodes=()=>['ControlLeft','ControlRight',$('slidekey').value];
 function numeric(id,fallback){const input=$(id),value=input.valueAsNumber;return Number.isFinite(value)?Math.max(Number(input.min),Math.min(Number(input.max),value)):fallback;}
 // Guard the browser storage accessor itself (e.g. opaque/file origins).
 const local=()=>{try{return window.localStorage;}catch{return null;}};
+// HUD preference is presentation-only and never recreates the simulation.
+function showHudMode(mode,persist=false){
+ document.body.dataset.hud=mode;$('hud-mode').value=mode;
+ if(persist)saveHudMode(local(),mode);
+}
+
 function showLookControls(value){
  lookControls=value;$('look-mouse').value=String(value.mouse);$('look-keyboard').value=String(value.keyboard);$('look-invert').checked=value.invertPitch;
 }
@@ -252,6 +259,10 @@ function frame(now){
 document.addEventListener('keydown',e=>{
   if(!playing)return;
   if(e.code==='Escape'){pause();return;}
+  // A genuine game-local display toggle, also available while watching replay.
+  if(e.code==='KeyH'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+   e.preventDefault();if(!e.repeat)showHudMode(toggleHudMode(document.body.dataset.hud),true);return;
+  }
   if(playback)return;
   if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','KeyQ','KeyE','KeyV','KeyF',...slideCodes()].includes(e.code))return;
   e.preventDefault();
@@ -275,7 +286,7 @@ try{
   $('backend').value=initialBackend;
   world=createWorldRenderer({container:$('world'),pixelRatio:1,backend:initialBackend});
   world.onCanvasChange(()=>{if(playing)pause();});
-  showLookControls(loadLook(local()));showSettings(loadTekkshotSettings(local()));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
+  showHudMode(loadHudMode(local()));showLookControls(loadLook(local()));showSettings(loadTekkshotSettings(local()));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
   const ready=await world.ready;
   $('notice').textContent='Backend: '+ready.activeBackend+' | Keyboard-only: arrows look, WASD move.';
   $('play').disabled=$('keyboard').disabled=false;
@@ -293,6 +304,7 @@ try{
   $('loadsettings').onchange=()=>readFileInput($('loadsettings'),TEKKSHOT_SETTINGS_LIMIT,raw=>changeSettings(parseTekkshotSettings(raw)));
   $('combo-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('landing-coach-enabled').onchange=updateHUD;
+  $('hud-mode').onchange=()=>showHudMode($('hud-mode').value,true);
   for(const id of ['look-mouse','look-keyboard','look-invert'])$(id).onchange=updateLookControls;
   $('look-reset').onclick=()=>{showLookControls(DEFAULT_LOOK);updateLookControls();};
   $('exhibition-enabled').onchange=()=>{if(!playing)newSimulation();};

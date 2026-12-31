@@ -26,3 +26,41 @@
 @media(max-width:740px){#survey-map{top:auto;bottom:12px;width:min(210px,35vw);font-size:10px}#survey-map small{font-size:9px}}
 
 #landing-coach{color:#bce8ca;max-width:360px;line-height:1.35;font-size:13px;border-top:1px solid #627c8b;padding-top:4px;margin-top:4px}#landing-coach-menu{border:1px solid #425768;padding:10px;margin:12px 0}#landing-coach-menu p{margin-bottom:0}
+
+/* Compact play is explicitly separate from the full calibration readout.
+ * Live objective nodes remain intact and visible; diagnostics stay current
+ * in the DOM (and return in the menu/full mode) without crowding the view. */
+#hud-hint{display:none}
+#diagnostics-panel{overflow-wrap:anywhere}
+body.playing[data-hud="full"] #telemetry{max-width:min(420px,94vw);max-height:calc(100% - 91px);overflow:auto}
+body.playing[data-hud="full"] #hud-hint{display:block;color:#98bac4;font-size:11px}
+body.playing[data-hud="compact"] header{top:8px;left:12px;background:none;border:0;padding:0;text-shadow:0 1px 4px #000;font-size:11px}
+body.playing[data-hud="compact"] header b{font-size:15px}
+body.playing[data-hud="compact"] #telemetry{inset:0;min-width:0;padding:0;background:none;border:0;pointer-events:none;line-height:1.3;font-size:12px}
+body.playing[data-hud="compact"] :is(#motion-panel,#objective-panel,#session-panel){position:absolute;background:#10202ce0;border:1px solid #425768;border-radius:4px;padding:7px 9px;overflow-wrap:anywhere}
+body.playing[data-hud="compact"] #motion-panel{top:34px;left:12px;width:min(265px,42vw)}
+body.playing[data-hud="compact"] #speed{font-size:30px;line-height:1.05}
+body.playing[data-hud="compact"] #speed-row small{font-size:10px}
+body.playing[data-hud="compact"] #drive{color:#e5edf3;font-weight:bold;margin:3px 0}
+body.playing[data-hud="compact"] #flight-feedback{font-size:11px}
+body.playing[data-hud="compact"] #launch{font-size:11px;color:#ffd58e;margin-top:3px}
+body.playing[data-hud="compact"] #diagnostics-panel{display:none}
+body.playing[data-hud="compact"] #objective-panel{left:12px;bottom:12px;width:min(320px,45vw);max-height:39vh;overflow:auto;pointer-events:auto}
+body.playing[data-hud="compact"] #objective-panel:not(:has(> :not([hidden]))){display:none}
+body.playing[data-hud="compact"] #objective-panel > :not([hidden]){margin-top:3px;padding-top:3px;line-height:1.3;font-size:12px}
+body.playing[data-hud="compact"] #objective-panel > :not([hidden]):first-child{border-top:0;margin-top:0;padding-top:0}
+body.playing[data-hud="compact"] #session-panel{top:12px;right:12px;width:min(215px,33vw);font-size:10px;color:#bad0d8;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+body.playing[data-hud="compact"] #session-panel #exit{pointer-events:auto;font-size:11px;padding:4px 6px;margin:0}
+body.playing[data-hud="compact"] #hud-hint{display:block;color:#98bac4}
+body.playing[data-hud="compact"] #survey-map{top:136px}
+@media(max-width:740px){
+ body.playing[data-hud="compact"] #survey-map{top:auto;bottom:12px}
+ body.playing[data-hud="compact"] .horizontal-label{display:none}
+ body.playing[data-hud="compact"] #motion-panel{width:min(265px,45vw)}
+ body.playing[data-hud="compact"] #session-panel{width:min(215px,40vw)}
+ body.playing[data-hud="compact"] #objective-panel{width:min(320px,48vw);max-height:35vh}
+}
+@media(max-height:600px){
+ body.playing[data-hud="compact"] #survey-map{top:auto;bottom:12px;width:min(210px,35vw,calc(100vh - 165px));font-size:10px}
+ body.playing[data-hud="compact"] #survey-map small{font-size:9px}
+}
