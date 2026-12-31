@@ -8,7 +8,10 @@ const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 
 /** A separate, strictly validated identity. The inherited movement profile is not reinterpreted. */
 export function validateTekkshotProfile(value) {
-  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==Object.keys(TEKKSHOT_DEFAULT).length)throw Error('Invalid Tekkshot movement profile');
+  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid Tekkshot movement profile');
+  const heldPulse=Object.hasOwn(value,'rocketHeldPulse');
+  if(Object.keys(value).length!==Object.keys(TEKKSHOT_DEFAULT).length+Number(heldPulse)||
+    (heldPulse&&typeof value.rocketHeldPulse!=='boolean'))throw Error('Invalid Tekkshot movement profile');
   const result={};
   for(const name of ['sr50HeadingLock','autoBhop']){
     if(typeof value[name]!=='boolean')throw Error('Invalid Tekkshot option: '+name);result[name]=value[name];
@@ -16,6 +19,9 @@ export function validateTekkshotProfile(value) {
   for(const [name,lo,hi] of [['jumpBufferSeconds',0,.3],['launchGain',0,2],['launchHorizontalMax',0,200],['launchVerticalMax',0,100],['approachSeconds',.05,.5],['airAssist',0,1],['slideImpulse',0,100],['slideFriction',0,1],['bulletMinSpeed',0,700],['bulletBlend',0,1],['coyoteSeconds',0,.2],['crouchHalfHeight',8,16],['wallFallSpeed',60,600],['wallGravity',.1,1],['rocketImpulse',0,350],['rocketCooldown',.15,2],['rocketProjectionCap',250,1200],['glideGravity',.05,1],['glideFallSpeed',40,400]]){
     if(!Number.isFinite(value[name])||value[name]<lo||value[name]>hi)throw Error('Invalid Tekkshot option: '+name);result[name]=value[name];
   }
+  // The absent/false option has the original movement-6 descriptor and exact
+  // replay identity; only the explicitly enabled custom profile gains a field.
+  if(value.rocketHeldPulse===true)result.rocketHeldPulse=true;
   return Object.freeze(result);
 }
 const normalize=v=>sharedNormalize(v,math);
@@ -78,10 +84,12 @@ export function createTekkshotGroundController(profile,dt) {
       if(!grounded){
         coyote=Math.max(0,coyote-dt);
         const result=driveAir(velocity,airWish,strafe,airCap,airBudget,profile.airAssist);
-        // Unlimited fresh airborne rocket presses, but no impulse per held tick.
-        // Projection headroom never reduces the existing velocity component.
+        // Default fresh airborne presses, or an opt-in sustained E input that
+        // repeats charged pulses at the same fixed-tick cooldown. Both modes
+        // retain projection headroom and never add impulse on every held tick.
         const aim=[af[0]*math.cos(pitch),math.sin(pitch),af[2]*math.cos(pitch)];
-        const thrust=rocketEdge&&rocketWait<=1e-8?Math.min(profile.rocketImpulse,Math.max(0,profile.rocketProjectionCap-dot(result,aim))):0;
+        const pulseRequested=rocketEdge||(profile.rocketHeldPulse===true&&rocketPressed);
+        const thrust=pulseRequested&&rocketWait<=1e-8?Math.min(profile.rocketImpulse,Math.max(0,profile.rocketProjectionCap-dot(result,aim))):0;
         if(thrust>0){
           rocketWait=profile.rocketCooldown;
           return {velocity:add(result,scale(aim,thrust)),jump:false,technique:'rocket',thrust};

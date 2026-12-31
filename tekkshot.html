@@ -22,7 +22,7 @@
 </aside>
 <div class="crosshair" aria-hidden="true">+</div>
 <section id="menu" aria-label="Movement settings">
- <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: approach-powered jump, buffered landings, permissive airstrafe, directional slide, aim-directed bullet jump, contact-guided wallslide and physical crouch-hop. Hold Q to glide; tap E for directional airborne rocket correction. Flight telemetry shows recharge, release-to-rearm and descent readiness; charged thrust still depends on aim and momentum. Sump Junction city is playable; combat remains future work.</p>
+ <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: approach-powered jump, buffered landings, permissive airstrafe, directional slide, aim-directed bullet jump, contact-guided wallslide and physical crouch-hop. Hold Q to glide; tap E for directional airborne rocket correction, or enable held-E charged pulses in a custom profile. Flight telemetry shows recharge, the selected rearm mode and descent readiness; charged thrust still depends on aim and momentum. Sump Junction city is playable; combat remains future work.</p>
  <div class="form">
  <label>Profile <select id="profile"><option value="tekkshot">Tekkshot / accessible</option><option value="precision">Tekkshot / precision</option><option value="custom">Tekkshot / custom</option><option value="classic">Classic donor (same yard)</option></select></label>
  <label>Simulation <select id="hz"><option>66</option><option>100</option></select> Hz</label>
@@ -42,6 +42,7 @@
  <label>Air assist <input id="airassist" type="number" min="0" max="1" step=".1" value=".8"></label>
  <label>Bullet min speed <input id="bulletmin" type="number" min="0" max="700" step="25" value="350"></label>
  <label>Bullet aim blend <input id="bulletblend" type="number" min="0" max="1" step=".1" value="1"></label>
+ <label><input type="checkbox" id="rocketheld"> Hold E to repeat charged rocket pulses</label>
  <label>Rocket impulse <input id="rocketimpulse" type="number" min="0" max="350" step="10" value="180"></label>
  <label>Rocket interval (s) <input id="rocketcooldown" type="number" min=".15" max="2" step=".01" value=".32"></label>
  <label>Rocket forward cap <input id="rocketcap" type="number" min="250" max="1200" step="25" value="650"></label>
