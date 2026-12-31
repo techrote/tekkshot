@@ -8,3 +8,5 @@
 #replayinfo{margin:0;font-size:13px;color:#b5c9d5}
 
 #trial-progress{color:#ffcf88;border-top:1px solid #627c8b;margin-top:4px;padding-top:4px}#trial-menu{border:1px solid #627c8b;padding:12px;margin:12px 0}#trial-records{font-family:monospace;font-size:13px;color:#9adee9;margin-bottom:0}
+
+#combo-progress{color:#9adee9;border-top:1px solid #627c8b;margin-top:4px;padding-top:4px;max-width:360px;line-height:1.35}#combo-menu{border:1px solid #425768;padding:10px;margin:12px 0}#combo-menu p{margin-bottom:0}

@@ -1,0 +1,6 @@
+# Movement style exhibition — 09:19 lane
+Base exact #2 `8667e9368607c94c9a3702b631b985a2db2f7251`, staged tree `a5db1b5806e5400aec817435605ebdfc061e1127`.
+## Delivered
+An opt-in style detector for free-roam Switchyard, Sump Junction and Spindle. Starts from accepted jump events; credits actual run-up impulse, slide at speed, bullet/coyote/crouch jump, accepted rocket, sustained glide or wallride once each; two distinct styles, 96 units of separation and ≥0.15 s airborne must end in physical ground contact. No credit for idle key holding, duplicate observations, incomplete maneuvers, failure/teleport, invalid state or solver budget. 15 s chain cap. Per-attempt total/best only, no persistence or ranked claim. R resets, pause freezes, Classic disabled, replay unscored. No movement version/physics/scene/replay edits. Ordinary user may ignore entirely.
+## Qualification
+Focused native movement/replay/numerics/chain/trial/combo suite: 55/55 pass. Actual accepted slide/bullet/rocket/glide witness at 66/100 Hz, independent replay exact; negative controls for duplicate techniques, insufficient travel, falls and teleports. No browser claim yet: separate normal-keyboard installed-browser witness supplied, not yet executed on published candidate.
