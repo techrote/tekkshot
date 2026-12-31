@@ -15,7 +15,8 @@ import {KILOWATT_CHUNK,buildKilowatt} from './tekkshot-city-kilowatt.mjs';
 import {FANCOURT_CHUNK,buildFanCourt} from './tekkshot-city-fancourt.mjs';
 import {PRESSYARD_CHUNK,buildPressyard} from './tekkshot-city-pressyard.mjs';
 import {INTERLOCK_CHUNK,buildInterlock} from './tekkshot-city-interlock.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-pressyard-v14';
+import {EXCITER_CHUNK,buildExciterHall} from './tekkshot-city-exciter.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-exciter-v15';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -70,7 +71,6 @@ for(const [id,x0,x1,z0,z1,h,col] of [
  ['south-west-works',-1260,-240,1065,1300,184,c.brick],
  ['south-east-works',240,1260,1065,1300,245,c.secondary],
  ['smeltery-south',-740,-405,-190,-148,182,c.brick],
- ['generator-house-north',405,760,-694,-319,224,c.secondary],
  ['generator-house-south',405,760,-165,-135,224,c.secondary],
  ['freight-sheds-north',-755,-485,156,330,128,c.steel],
  ['freight-sheds-south',-755,-485,450,690,128,c.steel]
@@ -182,7 +182,8 @@ const interlock=buildInterlock();objects.push(...interlock.objects);const sw=int
 wall('smeltery',-752,-740,78,182,-375,-148,c.brick);
 const fanCourt=buildFanCourt();objects.push(...fanCourt.objects);const fc=fanCourt.landmarks;
 const pressyard=buildPressyard();objects.push(...pressyard.objects);const py=pressyard.landmarks;
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK]);
+const exciter=buildExciterHall();objects.push(...exciter.objects);const ex=exciter.landmarks;
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
@@ -224,6 +225,9 @@ export const cityWaypoints=Object.freeze({
  pressyardLevel:[[-950,850],[-950,-820],py.north,py.inside,py.turn,py.west,[-950,-464]],
  pressyardReverse:[[-950,850],[-950,-464],py.west,py.turn,py.inside,py.north,[-590,-820]],
  pressyardBlocked:[[-950,850],[-950,-820],py.vaultNorth,py.blockedFrom,py.blockedInto],
+ exciterEast:[[-950,850],[-950,-900],[582,-900],ex.north,ex.northChoice,ex.eastAisle,ex.eastTurn,ex.east,[950,-300]],
+ exciterInspection:[[-950,850],[-950,-900],[582,-900],ex.north,ex.northChoice,ex.westAisle,ex.westTurn,ex.southApron,ex.inspection,g.ledge,g.westHigh,[0,-288]],
+ exciterBlocked:[[-950,850],[-950,-900],[582,-900],ex.north,ex.northChoice,ex.blocked],
  freightClosed:[[-950,850],[-950,560],[-600,560]],
  kilnFlow:[[-950,850],[-190,850],[-140,900],[-140,1050],[-140,1140],[-100,1190],[0,1205],[100,1190],[140,1140],[140,1050],[140,930],[190,850],[400,850],[950,850]],
  kilnRound:[[-950,850],[-140,850],k.westEntry,k.westBend,k.southMid,k.eastBend,k.eastEntry,[140,850],[950,850]],
