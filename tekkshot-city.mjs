@@ -9,7 +9,8 @@ import {DUCT_CHUNKS,buildDuctway} from './tekkshot-city-duct.mjs';
 import {SETTLER_CHUNK,buildSettlers} from './tekkshot-city-settlers.mjs';
 import {TRANSFER_CHUNK,buildTransfer} from './tekkshot-city-drydock.mjs';
 import {KILN_CHUNK,buildKiln} from './tekkshot-city-kiln.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-kiln-v8';
+import {FREIGHT_LINK_CHUNK,buildFreightLink} from './tekkshot-city-freightlink.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-freightlink-v9';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -65,7 +66,8 @@ for(const [id,x0,x1,z0,z1,h,col] of [
  ['south-east-works',240,1260,1065,1300,245,c.secondary],
  ['smeltery',-752,-405,-694,-148,182,c.brick],
  ['generator-house',405,760,-694,-135,224,c.secondary],
- ['freight-sheds',-755,-485,156,690,128,c.steel]
+ ['freight-sheds-north',-755,-485,156,330,128,c.steel],
+ ['freight-sheds-south',-755,-485,450,690,128,c.steel]
 ])facade(id,x0,x1,z0,z1,h,col);
 for(const [id,z0,z1] of [['north-shutter',-1300,-1260],['south-shutter',1260,1300]]){
  wall(id,-240,240,0,164,z0,z1,c.black);const z=z0<0?z1:z0;
@@ -85,7 +87,8 @@ slope('cargo-south-lip',lx0,lx1,492,510,[60,60,60,60]);
 slope('cargo-north-lip',lx0,lx1,270,288,[60,60,60,60]);
 walk('cargo-deck',lx0,lx1,0,60,288,492,c.steel);
 slope('cargo-north-incline',lx0,lx1,110,270,[-16,-16,60,60]);
-wall('cargo-west-rail',lx0,lx0+10,60,84,280,500,c.hazard);
+wall('cargo-west-rail-north',lx0,lx0+10,60,84,280,330,c.hazard);
+wall('cargo-west-rail-south',lx0,lx0+10,60,84,450,500,c.hazard);
 wall('cargo-east-rail',lx1-10,lx1,60,84,280,500,c.hazard);
 for(let z=280,i=0;z<500;z+=48,i++)paint('cargo-crossplate-'+i,lx0+18,lx1-18,z,z+2,c.trim,60.2);
 // Low optional bank, gradual lead-in/lead-out and flat street beside it.
@@ -141,7 +144,8 @@ loadingFace('smelter-front',-752,-405,-148,71);
 loadingFace('gen-front',405,760,-135,60);
 sideService('west-service',-1260,-1300,1300,1);
 sideService('east-service',1260,-1300,1300,-1);
-sideService('freight-service',-755,156,690,-1);
+sideService('freight-service-north',-755,156,330,-1);
+sideService('freight-service-south',-755,450,690,-1);
 sideService('smelter-service',-752,-694,-148,-1);
 sideService('generator-service',760,-694,-135,1);
 // Low visual safety margins mark usable main road vs utility apron.
@@ -164,7 +168,8 @@ const d=duct.landmarks;
 const settlers=buildSettlers(); objects.push(...settlers.objects); const a=settlers.landmarks;
 const transfer=buildTransfer();objects.push(...transfer.objects);const t=transfer.landmarks;
 const kiln=buildKiln();objects.push(...kiln.objects);const k=kiln.landmarks;
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK]);
+const freightLink=buildFreightLink();objects.push(...freightLink.objects);const f=freightLink.landmarks;
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
@@ -186,6 +191,11 @@ export const cityWaypoints=Object.freeze({
  transferBranch:[[-950,850],[950,850],[1080,850],t.south,t.southDeck,t.split,t.branch,t.east,t.eastNorth,[1230,180],[950,180]],
  transferBypass:[[-950,850],[950,850],[1228,850],t.eastSouth,t.east,t.eastNorth,[1228,180],[950,180]],
  transferBlocked:[[-950,850],[950,850],[950,420],t.blockedWest,t.blockedEast],
+ freightFlow:[[-950,850],[-950,510],[-930,450],[-895,410],[-845,390],[-760,390],[-600,390],[-480,390],[-380,390],[-335,355],[-335,260],[-335,135],[-320,65],[-250,45],[0,45]],
+ freightToCargo:[[-950,850],[-950,390],f.west,f.entry,f.mid,f.lip,f.cargo,[-335,570],[-335,720],[0,850],[950,850]],
+ freightToNorth:[[-950,850],[-950,390],f.west,f.entry,f.mid,f.lip,f.cargo,[-335,190],[-335,45],[0,45]],
+ freightReverse:[[-950,850],[-335,850],[-335,630],f.cargo,f.lip,f.mid,f.entry,f.west,[-950,390],[-950,150]],
+ freightClosed:[[-950,850],[-950,560],[-600,560]],
  kilnFlow:[[-950,850],[-190,850],[-140,900],[-140,1050],[-140,1140],[-100,1190],[0,1205],[100,1190],[140,1140],[140,1050],[140,930],[190,850],[400,850],[950,850]],
  kilnRound:[[-950,850],[-140,850],k.westEntry,k.westBend,k.southMid,k.eastBend,k.eastEntry,[140,850],[950,850]],
  kilnApron:[[-950,850],[-140,850],k.westEntry,k.front,k.eastEntry,[140,850],[950,850]],
