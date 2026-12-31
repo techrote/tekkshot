@@ -18,7 +18,7 @@ const pressed=new Set(),sensitivity=.0025;
 const fullscreen=createFullscreenControls(document,navigator.keyboard);
 const slideCodes=()=>['ControlLeft','ControlRight',$('slidekey').value];
 function numeric(id,fallback){const input=$(id),value=input.valueAsNumber;return Number.isFinite(value)?Math.max(Number(input.min),Math.min(Number(input.max),value)):fallback;}
-function selectedProfile(){return {...TEKKSHOT_DEFAULT,sr50HeadingLock:$('lock').checked,autoBhop:$('auto').checked,jumpBufferSeconds:numeric('buffer',TEKKSHOT_DEFAULT.jumpBufferSeconds),launchGain:numeric('gain',TEKKSHOT_DEFAULT.launchGain),launchHorizontalMax:numeric('horizontal',TEKKSHOT_DEFAULT.launchHorizontalMax),launchVerticalMax:numeric('vertical',TEKKSHOT_DEFAULT.launchVerticalMax),airAssist:numeric('airassist',TEKKSHOT_DEFAULT.airAssist),bulletMinSpeed:numeric('bulletmin',TEKKSHOT_DEFAULT.bulletMinSpeed),bulletBlend:numeric('bulletblend',TEKKSHOT_DEFAULT.bulletBlend),rocketImpulse:numeric('rocketimpulse',TEKKSHOT_DEFAULT.rocketImpulse),rocketCooldown:numeric('rocketcooldown',TEKKSHOT_DEFAULT.rocketCooldown),rocketProjectionCap:numeric('rocketcap',TEKKSHOT_DEFAULT.rocketProjectionCap),glideGravity:numeric('glidegravity',TEKKSHOT_DEFAULT.glideGravity),glideFallSpeed:numeric('glidefall',TEKKSHOT_DEFAULT.glideFallSpeed)};}
+function selectedProfile(){return {...TEKKSHOT_DEFAULT,sr50HeadingLock:$('lock').checked,autoBhop:$('auto').checked,jumpBufferSeconds:numeric('buffer',TEKKSHOT_DEFAULT.jumpBufferSeconds),launchGain:numeric('gain',TEKKSHOT_DEFAULT.launchGain),launchHorizontalMax:numeric('horizontal',TEKKSHOT_DEFAULT.launchHorizontalMax),launchVerticalMax:numeric('vertical',TEKKSHOT_DEFAULT.launchVerticalMax),airAssist:numeric('airassist',TEKKSHOT_DEFAULT.airAssist),bulletMinSpeed:numeric('bulletmin',TEKKSHOT_DEFAULT.bulletMinSpeed),bulletBlend:numeric('bulletblend',TEKKSHOT_DEFAULT.bulletBlend),rocketImpulse:numeric('rocketimpulse',TEKKSHOT_DEFAULT.rocketImpulse),rocketCooldown:numeric('rocketcooldown',TEKKSHOT_DEFAULT.rocketCooldown),rocketProjectionCap:numeric('rocketcap',TEKKSHOT_DEFAULT.rocketProjectionCap),wallGravity:numeric('wallgravity',TEKKSHOT_DEFAULT.wallGravity),wallFallSpeed:numeric('wallfall',TEKKSHOT_DEFAULT.wallFallSpeed),glideGravity:numeric('glidegravity',TEKKSHOT_DEFAULT.glideGravity),glideFallSpeed:numeric('glidefall',TEKKSHOT_DEFAULT.glideFallSpeed)};}
 function newSimulation(){
   sim=createSimulation(activeScene,{hz:Number($('hz').value),launch:0,...($('profile').value==='tekkshot'?{tekkshotProfile:selectedProfile()}: {})});
   presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=false;pressed.clear();
@@ -29,6 +29,8 @@ function updateHUD(){
   $('speed').textContent=Math.hypot(s.velocity[0],s.velocity[2]).toFixed(1);
   $('drive').textContent=s.contact+' // '+(p?(pressed.has('ShiftLeft')||pressed.has('ShiftRight')?'SR50':'SR40'):'CLASSIC');
   if(s.tekkshotAction)$('drive').textContent+=' / '+s.tekkshotAction;
+  if(s.tekkshotWall)$('drive').textContent+=' @ '+s.tekkshotWall.id+' / n '+s.tekkshotWall.normal.map(x=>x.toFixed(1)).join(',');
+  $('position').textContent='XYZ '+s.position.map(x=>x.toFixed(1)).join(', ');
   $('stats').textContent='Tick '+s.tick+' | VY '+s.velocity[1].toFixed(1)+' | Falls '+s.falls;
   $('identity').textContent=sim.settings.physicsVersion+' / '+sim.settings.hz+' Hz';
   for(const event of s.events)if(event.type==='rocket')$('launch').textContent='Rocket +'+event.thrust.toFixed(1)+' u/s';
@@ -102,7 +104,7 @@ try{
   $('notice').textContent='Backend: '+ready.activeBackend+' | Keyboard-only: arrows look, WASD move.';
   $('play').disabled=$('keyboard').disabled=false;
   $('play').onclick=()=>begin(false);$('keyboard').onclick=()=>begin(true);$('exit').onclick=pause;
-  for(const id of ['profile','hz','lock','auto','buffer','gain','horizontal','vertical','airassist','bulletmin','bulletblend','rocketimpulse','rocketcooldown','rocketcap','glidegravity','glidefall'])$(id).onchange=()=>{newSimulation();};
+  for(const id of ['profile','hz','lock','auto','buffer','gain','horizontal','vertical','airassist','bulletmin','bulletblend','rocketimpulse','rocketcooldown','rocketcap','wallgravity','wallfall','glidegravity','glidefall'])$(id).onchange=()=>{newSimulation();};
   $('backend').onchange=async()=>{pause();$('play').disabled=$('keyboard').disabled=true;
     try{const result=await world.setBackend($('backend').value);$('notice').textContent='Backend: '+result.activeBackend;}
     finally{$('play').disabled=$('keyboard').disabled=false;}

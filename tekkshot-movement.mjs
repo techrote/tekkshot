@@ -1,8 +1,8 @@
 import {accelerate,groundFriction} from './physics.mjs';
 import {dot,scale,add,normalize} from './collision.mjs';
 
-export const TEKKSHOT_MOVEMENT_VERSION='tekkshot-movement-3';
-export const TEKKSHOT_DEFAULT=Object.freeze({sr50HeadingLock:false,autoBhop:true,jumpBufferSeconds:.12,launchGain:.8,launchHorizontalMax:100,launchVerticalMax:40,approachSeconds:.12,airAssist:.8,slideImpulse:35,slideFriction:.2,bulletMinSpeed:350,bulletBlend:1,coyoteSeconds:.09,wallFallSpeed:180,rocketImpulse:180,rocketCooldown:.32,rocketProjectionCap:650,glideGravity:.18,glideFallSpeed:90});
+export const TEKKSHOT_MOVEMENT_VERSION='tekkshot-movement-4';
+export const TEKKSHOT_DEFAULT=Object.freeze({sr50HeadingLock:false,autoBhop:true,jumpBufferSeconds:.12,launchGain:.8,launchHorizontalMax:100,launchVerticalMax:40,approachSeconds:.12,airAssist:.8,slideImpulse:35,slideFriction:.2,bulletMinSpeed:350,bulletBlend:1,coyoteSeconds:.09,wallFallSpeed:180,wallGravity:.35,rocketImpulse:180,rocketCooldown:.32,rocketProjectionCap:650,glideGravity:.18,glideFallSpeed:90});
 const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 
 /** A separate, strictly validated identity. The inherited movement profile is not reinterpreted. */
@@ -12,7 +12,7 @@ export function validateTekkshotProfile(value) {
   for(const name of ['sr50HeadingLock','autoBhop']){
     if(typeof value[name]!=='boolean')throw Error('Invalid Tekkshot option: '+name);result[name]=value[name];
   }
-  for(const [name,lo,hi] of [['jumpBufferSeconds',0,.3],['launchGain',0,2],['launchHorizontalMax',0,200],['launchVerticalMax',0,100],['approachSeconds',.05,.5],['airAssist',0,1],['slideImpulse',0,100],['slideFriction',0,1],['bulletMinSpeed',0,700],['bulletBlend',0,1],['coyoteSeconds',0,.2],['wallFallSpeed',60,600],['rocketImpulse',0,350],['rocketCooldown',.15,2],['rocketProjectionCap',250,1200],['glideGravity',.05,1],['glideFallSpeed',40,400]]){
+  for(const [name,lo,hi] of [['jumpBufferSeconds',0,.3],['launchGain',0,2],['launchHorizontalMax',0,200],['launchVerticalMax',0,100],['approachSeconds',.05,.5],['airAssist',0,1],['slideImpulse',0,100],['slideFriction',0,1],['bulletMinSpeed',0,700],['bulletBlend',0,1],['coyoteSeconds',0,.2],['wallFallSpeed',60,600],['wallGravity',.1,1],['rocketImpulse',0,350],['rocketCooldown',.15,2],['rocketProjectionCap',250,1200],['glideGravity',.05,1],['glideFallSpeed',40,400]]){
     if(!Number.isFinite(value[name])||value[name]<lo||value[name]>hi)throw Error('Invalid Tekkshot option: '+name);result[name]=value[name];
   }
   return Object.freeze(result);
@@ -53,7 +53,7 @@ export function createTekkshotGroundController(profile,dt) {
   // Edges/timers are simulation state private to this versioned profile.
   function clearInput(){held=false;buffer=0;groundSeconds=0;lockYaw=null;priorSr50=false;slideRequested=false;sliding=false;coyote=0;bufferCtrl=false;rocketHeld=false;}
   function reset(){clearInput();rocketWait=0;}
-  function step({velocity,grounded,forward,strafe,yaw,pitch=0,input,friction,acceleration,jumpImpulse,contact,normal,airCap,airBudget,carrier=[0,0,0]}){
+  function step({velocity,grounded,forward,strafe,yaw,pitch=0,input,friction,acceleration,jumpImpulse,wallSupport=null,airCap,airBudget,carrier=[0,0,0]}){
     const sr50=Boolean(input.sr50);
     const rocketPressed=Boolean(input.rocket),rocketEdge=rocketPressed&&!rocketHeld;rocketHeld=rocketPressed;rocketWait=Math.max(0,rocketWait-dt);
     if(sr50&&!priorSr50)lockYaw=yaw;
@@ -76,8 +76,6 @@ export function createTekkshotGroundController(profile,dt) {
       if(!grounded){
         coyote=Math.max(0,coyote-dt);
         const result=driveAir(velocity,airWish,strafe,airCap,airBudget,profile.airAssist);
-        const wall=contact==='WALL'&&normal&&Math.abs(normal[1])<.2&&dot(airWish,normal)<-.1&&result[1]<-profile.wallFallSpeed&&ctrl;
-        if(wall)result[1]=Math.min(-profile.wallFallSpeed,result[1]+700*dt);
         // Unlimited fresh airborne rocket presses, but no impulse per held tick.
         // Projection headroom never reduces the existing velocity component.
         const aim=[af[0]*Math.cos(pitch),Math.sin(pitch),af[2]*Math.cos(pitch)];
@@ -86,11 +84,20 @@ export function createTekkshotGroundController(profile,dt) {
           rocketWait=profile.rocketCooldown;
           return {velocity:add(result,scale(aim,thrust)),jump:false,technique:'rocket',thrust};
         }
+        // The simulation provides a finite, revalidated contact witness rather
+        // than the previous tick's generic contact label. No wall magnetism or
+        // sideways/vertical launch; actual collision still owns horizontal clipping.
+        const wall=Boolean(ctrl&&wallSupport&&dot(airWish,wallSupport.normal)<-.1&&result[1]<0&&result[1]<wallSupport.velocity[1]);
+        if(wall){
+          const target=Math.min(0,wallSupport.velocity[1]-profile.wallFallSpeed);
+          if(result[1]<target)result[1]=Math.min(target,result[1]+700*dt);
+          return {velocity:result,jump:false,technique:'wallslide',gravityMultiplier:profile.wallGravity,wallId:wallSupport.id,wallNormal:wallSupport.normal};
+        }
         // Approach a descending target with bounded lift, reducing gravity only
         // while descending and not in a deliberate wallslide.
-        const glide=Boolean(input.glide)&&result[1]<0&&!wall;
+        const glide=Boolean(input.glide)&&result[1]<0;
         if(glide&&result[1]<-profile.glideFallSpeed)result[1]=Math.min(-profile.glideFallSpeed,result[1]+700*dt);
-        return {velocity:result,jump:false,technique:wall?'wallslide':glide?'glide':null,gravityMultiplier:glide?profile.glideGravity:1};
+        return {velocity:result,jump:false,technique:glide?'glide':null,gravityMultiplier:glide?profile.glideGravity:1};
       }
       sliding=slideRequest&&(sliding||slideEdge);
       let result=driveGround(groundFriction(velocity,dt,friction*(sliding?profile.slideFriction:1)),forward,strafe,driveYaw,sr50,dt,acceleration);

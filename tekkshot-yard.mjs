@@ -15,6 +15,17 @@ export const yard=Object.freeze({
     {id:'slide-gate-left',kind:'wall',pos:[-900,80,-350],size:[28,160,420],color:0x758f95},
     {id:'slide-gate-right',kind:'wall',pos:[-620,80,-350],size:[28,160,420],color:0x758f95},
     {id:'coyote-deck',kind:'platform',pos:[900,24,-650],size:[300,48,260],color:0xbca46c},
-    {id:'wall-practice',kind:'wall',pos:[1150,130,-900],size:[30,260,700],color:0x978d79}
+    // A ground-accessible raised inspection deck feeds a real wall departure.
+    // Separate from the main sprint lane; no trigger, teleport, or invisible aid.
+    {id:'wall-approach',kind:'ramp',shape:'bank',surface:'grip',color:0x88989c,triangles:[
+      [[840,-16,180],[1134,-16,180],[1134,140,-140]],
+      [[840,-16,180],[1134,140,-140],[840,140,-140]]
+    ]},
+    {id:'wall-approach-lip',kind:'ramp',shape:'bank',surface:'grip',color:0x88989c,triangles:[
+      [[840,140,-140],[1134,140,-140],[1134,140,-182]],
+      [[840,140,-140],[1134,140,-182],[840,140,-182]]
+    ]},
+    {id:'wall-departure-deck',kind:'platform',pos:[987,70,-300],size:[294,140,238],surface:'grip',color:0x8a8f86},
+    {id:'wall-practice',kind:'wall',pos:[1150,160,-715],size:[30,320,1090],color:0x978d79}
   ]
 });

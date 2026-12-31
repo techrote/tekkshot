@@ -125,9 +125,9 @@ for(const hz of [66,100]){
    assert.equal(c.step({...cfg,grounded:false,input:{jump:true}}).technique,'coyote');
    assert.equal(c.step({...cfg,grounded:false,input:{jump:true}}).jump,false);
    const expired=controller();expired.step({...cfg,grounded:true,input:{},velocity:[0,0,0]});for(let i=0;i<hz*.2;i++)expired.step({...cfg,grounded:false,input:{}});assert.equal(expired.step({...cfg,grounded:false,input:{jump:true}}).jump,false);
-   const w=controller();const wall={...cfg,grounded:false,contact:'WALL',normal:[0,0,1]};assert.ok(w.step({...wall,input:{ctrl:true}}).velocity[1]>-300);
+   const w=controller();const wall={...cfg,grounded:false,wallSupport:{normal:[0,0,1],velocity:[0,0,0],id:'verified'}};assert.ok(w.step({...wall,input:{ctrl:true}}).velocity[1]>-300);
    assert.equal(w.step({...wall,input:{}}).velocity[1],-300);
-   assert.equal(w.step({...wall,contact:'AIR',input:{ctrl:true}}).velocity[1],-300);
+   assert.equal(w.step({...wall,wallSupport:null,input:{ctrl:true}}).velocity[1],-300);
    assert.equal(w.step({...wall,forward:-1,input:{ctrl:true}}).velocity[1],-300);
  });
 }

@@ -89,16 +89,19 @@ export function createSimulation(compiled,options={}) {
     const records=[...terminalTree.query(segmentBounds(start,end,terminalPad)),...terminalAlways];records.sort((a,b)=>a.order-b.order);
     return records.map(record=>record.object);
   }
+  // Tekkshot-only contact witnesses are private, bounded by the collision budget.
+  // The stock donor never consults these or changes its replay identity.
+  let wallContacts=[];
   const tracing=options.trace===true,state={};let checkpoint=null,cooldown=0,touched=new Set(),activeVolumes=new Set(),groundBody=null,lastSurface='surf',movementRecovered=false,sourceTerminal=null,pendingRecovery=null,portalReady=false;
   const event=(type,object={},extra={})=>state.events.push({type,tick:state.tick,id:object.id??type,label:object.label??object.id??type,...extra});
   const spawnYaw=(compiled.yaw||0)*RAD;
-  function freshPosition() {state.position=[...compiled.spawn];state.velocity=rotateY([0,0,-launch],spawnYaw);state.yaw=spawnYaw;state.pitch=0;state.contact='AIR';state.normal=[0,0,0];state.surface='surf';groundBody=null;}
+  function freshPosition() {state.position=[...compiled.spawn];state.velocity=rotateY([0,0,-launch],spawnYaw);state.yaw=spawnYaw;state.pitch=0;state.contact='AIR';state.normal=[0,0,0];state.surface='surf';groundBody=null;wallContacts=[];if(tekkshot){state.tekkshotAction=null;state.tekkshotWall=null;}}
   function reset() {
     tekkGround?.reset();checkpoint=null;cooldown=0;touched=new Set();activeVolumes=new Set();groundBody=null;lastSurface='surf';sourceTerminal=null;pendingRecovery=null;portalReady=false;
     Object.assign(state,{tick:0,time:0,hz,dt,falls:0,teleports:0,assisted:false,done:false,invalid:false,events:[],normal:[0,0,0],surface:'surf',checkpoint:null,metrics:{triangles:world.triangles,solids:world.records.length,candidates:0,contacts:0,contactPlanes:0,motionSlices:1,budgetHits:0},gravityScale:1});if(tracing)state.trace=freshTrace();freshPosition();return state;
   }
   function recover(reason='fall') {
-    tekkGround?.reset();movementRecovered=true;state.falls++;state.assisted=true;event('fall',{id:reason},{reason});
+    tekkGround?.reset();wallContacts=[];if(tekkshot){state.tekkshotAction=null;state.tekkshotWall=null;}movementRecovered=true;state.falls++;state.assisted=true;event('fall',{id:reason},{reason});
     if(checkpoint) {state.position=[...checkpoint.position];state.velocity=[...checkpoint.velocity];state.yaw=checkpoint.yaw;state.pitch=checkpoint.pitch;state.contact='AIR';state.normal=[0,0,0];groundBody=null;}
     else freshPosition();
     cooldown=.35;activeVolumes.clear();event('recover',{id:checkpoint?.id??'spawn'},{checkpoint:!!checkpoint});
@@ -132,6 +135,30 @@ export function createSimulation(compiled,options={}) {
     const pose=sampleMotion(o,t0+(t1-t0)*hit.enter),localNormal=[0,0,0];localNormal[hit.axis]=hit.sign;
     const n=rotateY(localNormal,(o.yaw||0)*RAD+pose.yaw),point=lerp(start,end,hit.enter);
     return {...hit,n,object:o,velocity:pointVelocity(point,pose),record,time:t0+(t1-t0)*hit.enter,position:point};
+  }
+  // Witness only surfaces actually encountered by a solid sweep; revalidate the
+  // exact finite face at the new position.  A previous AIR/WALL label, visual
+  // trim, or a face we have left cannot manufacture support. The probe is
+  // observation only: it never translates or clips the player.
+  function wallSupportAt(time,wish) {
+    let best=null;
+    const retained=[];
+    for(const prior of wallContacts) {
+      const {record}=prior,object=record.object;
+      const delta=sampleMotion(object,time).yaw-sampleMotion(object,prior.time).yaw;
+      const normal=rotateY(prior.n,delta);
+      const hit=impact(record,state.position,add(state.position,scale(normal,-.012)),time,time);
+      if(!hit||Math.abs(hit.n[1])>=.2||dot(normal,hit.n)<.95)continue;
+      // A separating player is leaving the wall, even while its face is near.
+      if(dot(sub(state.velocity,hit.velocity),hit.n)>1e-6)continue;
+      retained.push({record,n:[...hit.n],time});
+      const inward=-dot(wish,hit.n);
+      if(inward>.1&&(!best||inward>best.inward)){
+        best={id:object.id,normal:[...hit.n],velocity:hit.velocity,inward};
+      }
+    }
+    wallContacts=retained;
+    return best;
   }
   // Opt-in Laboratory observation. This does not feed collision or movement and
   // allocates no contact history in ordinary gameplay or replay verification.
@@ -227,6 +254,9 @@ export function createSimulation(compiled,options={}) {
           const contact=hit.n[1]>.7?'GROUND':hit.n[1]>.02?'SURF':'WALL';
           if(state.contact!=='GROUND'||contact==='GROUND') {state.contact=contact;state.normal=[...hit.n];state.surface=surface;lastSurface=surface;}
           if(contact==='GROUND')groundBody=hit.object.motion?hit.object:null;
+          if(tekkshot&&contact==='WALL'&&Math.abs(hit.n[1])<.2&&response==='clip'&&wallContacts.length<SIMULATION_LIMITS.maxContactPlanes&&!wallContacts.some(w=>w.record===hit.record&&dot(w.n,hit.n)>.999)){
+            wallContacts.push({record:hit.record,n:[...hit.n],time:hit.time});
+          }
         }
       }
       // One feasible correction per manifold. Duplicate triangles cannot launch
@@ -279,7 +309,7 @@ export function createSimulation(compiled,options={}) {
         if(policy==='rotate') {const angle=arrival-entryYaw;state.velocity=rotateY(state.velocity,angle);state.yaw+=angle;}
         else if(policy==='reset') {state.velocity=rotateY([0,0,-launch],arrival);state.yaw=arrival;}
         else if(policy==='align') {state.velocity=rotateY([0,0,-Math.hypot(state.velocity[0],state.velocity[2])],arrival);state.yaw=arrival;}
-        tekkGround?.reset();state.teleports++;state.contact='AIR';state.normal=[0,0,0];groundBody=null;cooldown=.35;event('teleport',o,{policy,stage:o.stage,targetStage:o.targetStage,position:[...state.position]});if(o.checkpoint!==false)saveCheckpoint(o);
+        tekkGround?.reset();wallContacts=[];if(tekkshot){state.tekkshotAction=null;state.tekkshotWall=null;}state.teleports++;state.contact='AIR';state.normal=[0,0,0];groundBody=null;cooldown=.35;event('teleport',o,{policy,stage:o.stage,targetStage:o.targetStage,position:[...state.position]});if(o.checkpoint!==false)saveCheckpoint(o);
         break; // The remaining source path cannot activate arrival-world volumes.
       } else if(o.kind==='finish') {state.done=true;event('finish',o,{speed:Math.hypot(state.velocity[0],state.velocity[2])});break;}
     }
@@ -293,8 +323,9 @@ export function createSimulation(compiled,options={}) {
     const grounded=state.contact==='GROUND',startTime=(state.tick-1)*dt;resolveOverlaps(startTime);let carrierVelocity=null,tekkGravity=1;
     if(tekkGround) {
       const pose=grounded&&groundBody?sampleMotion(groundBody,startTime):null,bodyVelocity=pose?pointVelocity(state.position,pose):[0,0,0],relative=sub(state.velocity,bodyVelocity),friction=lastSurface==='ice'?.25:lastSurface==='grip'?8:4;
-      const driven=tekkGround.step({velocity:relative,grounded,forward,strafe,yaw:state.yaw,pitch:state.pitch,input,contact:state.contact,normal:state.normal,carrier:bodyVelocity,airCap:movement.airSpeedCap,airBudget:movement.airAcceleration*250*dt,friction:friction*movement.groundFrictionScale,acceleration:lastSurface==='grip'?movement.groundAcceleration*1.6:movement.groundAcceleration,jumpImpulse:movement.jumpImpulse});
-      if(driven){state.velocity=add(driven.velocity,bodyVelocity);state.tekkshotAction=driven.technique||null;tekkGravity=driven.gravityMultiplier??1;if(driven.thrust)event('rocket',{}, {thrust:driven.thrust});if(driven.jump){state.contact='AIR';groundBody=null;event('jump',{}, {approachSpeed:driven.approachSpeed,alignment:driven.alignment,bonus:driven.bonus,verticalBonus:driven.verticalBonus,technique:driven.technique,launchSpeed:driven.launchSpeed});}}
+      const wallSupport=wallSupportAt(startTime,wish);
+      const driven=tekkGround.step({velocity:relative,grounded,forward,strafe,yaw:state.yaw,pitch:state.pitch,input,wallSupport,carrier:bodyVelocity,airCap:movement.airSpeedCap,airBudget:movement.airAcceleration*250*dt,friction:friction*movement.groundFrictionScale,acceleration:lastSurface==='grip'?movement.groundAcceleration*1.6:movement.groundAcceleration,jumpImpulse:movement.jumpImpulse});
+      if(driven){state.velocity=add(driven.velocity,bodyVelocity);state.tekkshotAction=driven.technique||null;state.tekkshotWall=driven.wallId?{id:driven.wallId,normal:[...driven.wallNormal]}:null;tekkGravity=driven.gravityMultiplier??1;if(driven.thrust)event('rocket',{}, {thrust:driven.thrust});if(driven.jump){state.contact='AIR';groundBody=null;event('jump',{}, {approachSpeed:driven.approachSpeed,alignment:driven.alignment,bonus:driven.bonus,verticalBonus:driven.verticalBonus,technique:driven.technique,launchSpeed:driven.launchSpeed});}}
       else if(dot(wish,wish)>0)state.velocity=accelerate(state.velocity,wish,movement.airSpeedCap,movement.airAcceleration*250*dt);
     } else {
     if(grounded) {const pose=groundBody?sampleMotion(groundBody,startTime):null,bodyVelocity=pose?pointVelocity(state.position,pose):[0,0,0],relative=sub(state.velocity,bodyVelocity),friction=lastSurface==='ice'?.25:lastSurface==='grip'?8:4;carrierVelocity=pose?bodyVelocity:null;state.velocity=add(groundFriction(relative,dt,friction*movement.groundFrictionScale),bodyVelocity);if(input.jump) {state.velocity[1]=movement.jumpImpulse+bodyVelocity[1];state.contact='AIR';groundBody=null;event('jump');}}
@@ -324,6 +355,6 @@ export function createSimulation(compiled,options={}) {
     else if(state.position[1]<killY||state.position.some(v=>Math.abs(v)>50000))recover('out-of-bounds');
     if(tracing)state.trace.discontinuities=state.events.filter(e=>e.type==='teleport'||e.type==='recover').map(e=>({type:e.type,id:e.id,tick:e.tick,position:[...(e.position||state.position)]}));return state;
   }
-  function setState(patch) {if((patch.position&&!finite3(patch.position))||(patch.velocity&&!finite3(patch.velocity)))throw Error('State vectors must be finite');for(const k of ['position','velocity','yaw','pitch','contact','normal','surface'])if(patch[k]!==undefined)state[k]=Array.isArray(patch[k])?[...patch[k]]:patch[k];return state;}
-  reset();return {state,step,reset,setState,world,...(tekkGround?{clearTekkshotInput:()=>tekkGround.clearInput()}:{}),settings:Object.freeze({hz,dt,launch,gravity,killY,physicsVersion:tekkshot?TEKKSHOT_MOVEMENT_VERSION:PHYSICS_VERSION,...(tekkshot?{tekkshotProfile:tekkshot}:{}),...(options.movementProfile===undefined?{}:{movementProfile:movement})})};
+  function setState(patch) {if((patch.position&&!finite3(patch.position))||(patch.velocity&&!finite3(patch.velocity)))throw Error('State vectors must be finite');wallContacts=[];if(tekkshot){state.tekkshotAction=null;state.tekkshotWall=null;}for(const k of ['position','velocity','yaw','pitch','contact','normal','surface'])if(patch[k]!==undefined)state[k]=Array.isArray(patch[k])?[...patch[k]]:patch[k];return state;}
+  reset();return {state,step,reset,setState,world,...(tekkGround?{clearTekkshotInput:()=>{tekkGround.clearInput();state.tekkshotAction=null;state.tekkshotWall=null;}}:{}),settings:Object.freeze({hz,dt,launch,gravity,killY,physicsVersion:tekkshot?TEKKSHOT_MOVEMENT_VERSION:PHYSICS_VERSION,...(tekkshot?{tekkshotProfile:tekkshot}:{}),...(options.movementProfile===undefined?{}:{movementProfile:movement})})};
 }
