@@ -12,3 +12,5 @@
 #combo-progress{color:#9adee9;border-top:1px solid #627c8b;margin-top:4px;padding-top:4px;max-width:360px;line-height:1.35}#combo-menu{border:1px solid #425768;padding:10px;margin:12px 0}#combo-menu p{margin-bottom:0}
 
 #exhibition-progress{color:#ffd58e;border-top:1px solid #627c8b;margin-top:4px;padding-top:4px;max-width:360px;line-height:1.35}#exhibition-menu{border:1px solid #425768;padding:10px;margin:12px 0}#exhibition-records{font:13px monospace;color:#9adee9;margin-bottom:0}
+
+#passport-progress{color:#ffd58e;border-top:1px solid #627c8b;margin-top:4px;padding-top:4px}#passport-hint{color:#9adee9;max-width:360px;line-height:1.35}#passport-menu{border:1px solid #425768;padding:10px;margin:12px 0}#passport-records{font-size:13px;color:#9adee9;line-height:1.5;padding-left:1em;list-style:none}
