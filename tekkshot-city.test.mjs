@@ -14,6 +14,7 @@ import {FREIGHT_LINK_CHUNK,buildFreightLink} from './tekkshot-city-freightlink.m
 import {CROSSDECK_CHUNK,buildCrossdeck} from './tekkshot-city-crossdeck.mjs';
 import {KILOWATT_CHUNK,buildKilowatt} from './tekkshot-city-kilowatt.mjs';
 import {FANCOURT_CHUNK,buildFanCourt} from './tekkshot-city-fancourt.mjs';
+import {PRESSYARD_CHUNK,buildPressyard} from './tekkshot-city-pressyard.mjs';
 import {INTERLOCK_CHUNK,buildInterlock} from './tekkshot-city-interlock.mjs';
 const horizontal=v=>Math.hypot(v[0],v[2]);
 
@@ -27,7 +28,7 @@ test('shared collision scene owns every structural descriptor and decorative par
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
  assert.equal(world.triangles,68);
- assert.equal(world.records.length,251,'11 added physical records; detail remains render-only');
+ assert.equal(world.records.length,259,'8 net new physical records; detail remains render-only');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });
@@ -210,7 +211,7 @@ for(const hz of [66,100]){
 
 test('Settlers local source portable; rejects blocked cross aisles',()=>{
  const spec=JSON.parse(JSON.stringify(SETTLER_CHUNK)),source=buildSettlers();
- assert.equal(cityChunks.at(-8),SETTLER_CHUNK);assert.deepEqual(buildSettlers(spec),source);
+ assert.equal(cityChunks.at(-9),SETTLER_CHUNK);assert.deepEqual(buildSettlers(spec),source);
  const moved=buildSettlers({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);
  spec.vats[1][0]=245;assert.throws(()=>buildSettlers(spec),/clearance/);
@@ -230,7 +231,7 @@ for(const hz of [66,100]){
 
 test('Transfer gallery editable source translates deck, ramps and split consistently',()=>{
  const spec=JSON.parse(JSON.stringify(TRANSFER_CHUNK)),source=buildTransfer();
- assert.equal(cityChunks.at(-7),TRANSFER_CHUNK);assert.deepEqual(buildTransfer(spec),source);
+ assert.equal(cityChunks.at(-8),TRANSFER_CHUNK);assert.deepEqual(buildTransfer(spec),source);
  const moved=buildTransfer({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+50,p[1]+3,p[2]-70])));}
  assert.throws(()=>buildTransfer({...spec,deckY:90}),/envelope/);
@@ -253,7 +254,7 @@ for(const hz of [66,100]){
 }
 
 test('Kiln local descriptor is portable and rejects malformed dimensions',()=>{
- const spec=JSON.parse(JSON.stringify(KILN_CHUNK)),source=buildKiln();assert.equal(cityChunks.at(-6),KILN_CHUNK);assert.deepEqual(buildKiln(spec),source);
+ const spec=JSON.parse(JSON.stringify(KILN_CHUNK)),source=buildKiln();assert.equal(cityChunks.at(-7),KILN_CHUNK);assert.deepEqual(buildKiln(spec),source);
  const moved=buildKiln({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);
  assert.throws(()=>buildKiln({...spec,shaftHeight:12}),/envelope/);
@@ -292,7 +293,7 @@ for(const hz of [66,100])test(hz+' Hz kiln tangents sustain continuous forward m
 });
 
 test('Freightlink source validates exact Cargo seam and translates physical geometry',()=>{
- const spec=JSON.parse(JSON.stringify(FREIGHT_LINK_CHUNK)),source=buildFreightLink();assert.equal(cityChunks.at(-5),FREIGHT_LINK_CHUNK);assert.deepEqual(buildFreightLink(spec),source);
+ const spec=JSON.parse(JSON.stringify(FREIGHT_LINK_CHUNK)),source=buildFreightLink();assert.equal(cityChunks.at(-6),FREIGHT_LINK_CHUNK);assert.deepEqual(buildFreightLink(spec),source);
  const moved=buildFreightLink({...spec,origin:[spec.origin[0]+80,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+80,o.pos[1]+3,o.pos[2]-70]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+80,p[1]+3,p[2]-70])));}
  assert.throws(()=>buildFreightLink({...spec,deckY:52}),/seam/);
@@ -337,7 +338,7 @@ for(const hz of [66,100])test(hz+' Hz continuous Freightlink through-curve to no
 });
 
 test('Crossdeck source validates Cargo seam and translates geometry',()=>{
- const spec=JSON.parse(JSON.stringify(CROSSDECK_CHUNK)),source=buildCrossdeck();assert.equal(cityChunks.at(-4),CROSSDECK_CHUNK);assert.deepEqual(buildCrossdeck(spec),source);
+ const spec=JSON.parse(JSON.stringify(CROSSDECK_CHUNK)),source=buildCrossdeck();assert.equal(cityChunks.at(-5),CROSSDECK_CHUNK);assert.deepEqual(buildCrossdeck(spec),source);
  const moved=buildCrossdeck({...spec,origin:[spec.origin[0]+40,spec.origin[1]+3,spec.origin[2]-20]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+40,o.pos[1]+3,o.pos[2]-20]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+40,p[1]+3,p[2]-20])));}
  assert.throws(()=>buildCrossdeck({...spec,deckY:52}),/seam/);
@@ -380,7 +381,7 @@ for(const hz of [66,100])test(hz+' Hz crossdistrict flow stays moving from Freig
 });
 
 test('Kilowatt source roundtrips and translates; imports actual independent raised and level lanes',()=>{
- const spec=JSON.parse(JSON.stringify(KILOWATT_CHUNK)),source=buildKilowatt();assert.equal(cityChunks.at(-3),KILOWATT_CHUNK);assert.deepEqual(buildKilowatt(spec),source);
+ const spec=JSON.parse(JSON.stringify(KILOWATT_CHUNK)),source=buildKilowatt();assert.equal(cityChunks.at(-4),KILOWATT_CHUNK);assert.deepEqual(buildKilowatt(spec),source);
  const moved=buildKilowatt({...spec,origin:[spec.origin[0]+50,spec.origin[1]+6,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+50,o.pos[1]+6,o.pos[2]-70]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+50,p[1]+6,p[2]-70])));}
  assert.throws(()=>buildKilowatt({...spec,deckY:70}),/envelope/);
@@ -429,7 +430,7 @@ for(const hz of [66,100])for(const z of [-288,-202])test(hz+' Hz Kilowatt '+z+' 
 });
 
 test('Interlock descriptor roundtrips with real four-way collision geometry',()=>{
- const spec=JSON.parse(JSON.stringify(INTERLOCK_CHUNK)),source=buildInterlock();assert.equal(cityChunks.at(-2),INTERLOCK_CHUNK);assert.deepEqual(buildInterlock(spec),source);
+ const spec=JSON.parse(JSON.stringify(INTERLOCK_CHUNK)),source=buildInterlock();assert.equal(cityChunks.at(-3),INTERLOCK_CHUNK);assert.deepEqual(buildInterlock(spec),source);
  const moved=buildInterlock({...spec,origin:[spec.origin[0]+20,spec.origin[1]+3,spec.origin[2]-40]});
  for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+20,o.pos[1]+3,o.pos[2]-40]);
  assert.throws(()=>buildInterlock({...spec,roofY:16}),/envelope/);
@@ -467,7 +468,7 @@ for(const hz of [66,100])test(hz+' Hz interlock east-west aisle sustains full-sp
 });
 
 test('Fan court editable descriptor roundtrips and matches actual bank geometry',()=>{
- const spec=JSON.parse(JSON.stringify(FANCOURT_CHUNK)),source=buildFanCourt();assert.equal(cityChunks.at(-1),FANCOURT_CHUNK);assert.deepEqual(buildFanCourt(spec),source);
+ const spec=JSON.parse(JSON.stringify(FANCOURT_CHUNK)),source=buildFanCourt();assert.equal(cityChunks.at(-2),FANCOURT_CHUNK);assert.deepEqual(buildFanCourt(spec),source);
  const moved=buildFanCourt({...spec,origin:[spec.origin[0]+40,spec.origin[1]+3,spec.origin[2]-20]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+40,o.pos[1]+3,o.pos[2]-20]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+40,p[1]+3,p[2]-20])));}
  assert.throws(()=>buildFanCourt({...spec,crestY:120}),/envelope/);
@@ -507,4 +508,56 @@ for(const hz of [66,100])test(hz+' Hz the original sealed smeltery rejects the n
  const scene={...city,objects:[...city.objects.filter(o=>!o.id.startsWith('smelter-fan-court-')),sealed]};
  const r=witness(hz,cityWaypoints.fanCourtLevel.slice(0,4),scene,2);clean(r);
  assert.ok(r.legs.slice(0,-1).every(l=>l.reached));assert.equal(r.legs.at(-1).reached,false,JSON.stringify(r));
+});
+
+test('Pressyard descriptor roundtrips; exterior shell and route belong to render and collision',()=>{
+ const spec=JSON.parse(JSON.stringify(PRESSYARD_CHUNK)),source=buildPressyard();assert.equal(cityChunks.at(-1),PRESSYARD_CHUNK);assert.deepEqual(buildPressyard(spec),source);
+ const moved=buildPressyard({...spec,origin:[spec.origin[0]+20,spec.origin[1]+4,spec.origin[2]-12]});
+ for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+20,o.pos[1]+4,o.pos[2]-12]);
+ assert.throws(()=>buildPressyard({...spec,roofY:64}),/envelope/);
+});
+for(const hz of [66,100])for(const route of ['pressyardLevel','pressyardReverse'])test(hz+' Hz '+route+' traverses actual L-shaped service court',()=>{
+ const r=witness(hz,cityWaypoints[route],city,2);clean(r);console.log(JSON.stringify({hz,route,legs:r.legs,maxY:r.maxY,peak:r.peak}));
+ assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));assert.ok(r.maxY<17);
+});
+for(const hz of [66,100])test(hz+' Hz Pressyard press bed blocks grade, removing only it admits passage',()=>{
+ const r=witness(hz,cityWaypoints.pressyardBlocked,city,2);clean(r);assert.ok(r.legs.slice(0,-1).every(l=>l.reached),JSON.stringify(r));assert.equal(r.legs.at(-1).reached,false,JSON.stringify(r));
+ const scene={...city,objects:city.objects.filter(o=>o.id!=='smelter-pressyard-press-bed')};
+ const a=witness(hz,cityWaypoints.pressyardBlocked,scene,2);clean(a);assert.ok(a.legs.every(l=>l.reached),JSON.stringify(a));
+});
+for(const hz of [66,100])test(hz+' Hz original sealed north smeltery rejects Pressyard crossing',()=>{
+ const sealed={id:'original-north-smeltery-control',kind:'wall',pos:[-578.5,91,-534.5],size:[347,182,319],color:0x68504a};
+ const scene={...city,objects:[...city.objects.filter(o=>!o.id.startsWith('smelter-pressyard-')),sealed]};
+ const r=witness(hz,cityWaypoints.pressyardLevel.slice(0,4),scene,2);clean(r);
+ assert.ok(r.legs.slice(0,-1).every(l=>l.reached),JSON.stringify(r));assert.equal(r.legs.at(-1).reached,false,JSON.stringify(r));
+});
+for(const hz of [66,100])test(hz+' Hz Pressyard single jump vaults solid press bed, lands on bed and recovers at street grade',()=>{
+ function trial(jumpAllowed){
+  const sim=createSimulation(city,{hz,trace:true,tekkshotProfile:TEKKSHOT_DEFAULT});
+  let budget=0,peak=0,bedTick=0,min=Infinity,launched=false;
+  const step=input=>{sim.step(input);budget+=sim.state.metrics.budgetHits;};
+  for(const [x,z] of [[-950,-820],[-682,-770]]){
+   let n=0;for(;n<17*hz;n++){
+    const [px,,pz]=sim.state.position;if(Math.hypot(x-px,z-pz)<15)break;
+    step({forward:.8,yaw:Math.atan2(px-x,pz-z)});
+   }
+   assert.ok(n<17*hz);for(let i=0;i<hz;i++)step({});
+  }
+  for(let n=0;n<4*hz;n++){
+   const [,,z]=sim.state.position;if(z>-470)break;
+   const j=jumpAllowed&&!launched&&z>-680;if(j)launched=true;
+   step({forward:1,yaw:Math.PI,jump:j});peak=Math.max(peak,sim.state.position[1]);
+   if(z>=-622&&z<=-543)min=Math.min(min,horizontal(sim.state.velocity));
+   if(sim.state.contact==='GROUND'&&Math.abs(sim.state.position[1]-44)<.1&&sim.state.trace.contacts.some(c=>c.id==='smelter-pressyard-press-bed'))bedTick++;
+  }
+  const crossed=sim.state.position[2]>-470;
+  if(crossed){for(let i=0;i<Math.ceil(.55*hz);i++)step({});}
+  clean({falls:sim.state.falls,invalid:sim.state.invalid,teleports:sim.state.teleports,contactBudget:budget});
+  return {crossed,peak,bedTick,min,launched,end:sim.state.position};
+ }
+ const vault=trial(true),grade=trial(false);
+ assert.ok(vault.crossed&&vault.launched&&vault.bedTick>0&&vault.peak>60&&vault.peak<63&&vault.min>=249&&Math.abs(vault.end[1]-16)<.1,JSON.stringify(vault));
+ assert.equal(grade.crossed,false,JSON.stringify(grade));
+ assert.ok(grade.peak<17);
+ console.log(JSON.stringify({hz,route:'pressyardVault',vault,grade}));
 });
