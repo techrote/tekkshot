@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createSimulation,compileCollisionWorld} from './simulation.mjs';
+import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
+import {city,cityWaypoints} from './tekkshot-city.mjs';
+const horizontal=v=>Math.hypot(v[0],v[2]);
+
+test('shared collision scene owns every structural descriptor and decorative parts stay explicitly visual-only',()=>{
+ const ids=city.objects.map(o=>o.id),world=compileCollisionWorld(city),records=new Set(world.records.map(r=>r.object.id));
+ assert.equal(new Set(ids).size,ids.length);assert.ok(ids.length>500);assert.equal(world.triggers.length,0);
+ for(const object of city.objects){
+  if(object.decorative){assert.equal(records.has(object.id),false);assert.equal(object.kind,'facade-detail');}
+  else assert.equal(records.has(object.id),true,object.id);
+  assert.ok(Number.isInteger(object.color));
+  if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
+ }
+ assert.equal(world.triangles,14);
+ assert.ok(world.records.length<150,'detail kit must not inflate broadphase');
+ assert.deepEqual(city.spawn,[-950,16.01,850]);
+ console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
+});
+
+// A deterministic test driver applies ordinary movement and camera input.
+// No state writes, teleports, hidden forces, or live game autorouting.
+function witness(hz,points){
+ const sim=createSimulation(city,{hz,tekkshotProfile:TEKKSHOT_DEFAULT});
+ let maxY=-Infinity,peak=0,contactBudget=0;const legs=[];
+ function step(input){
+  sim.step(input);maxY=Math.max(maxY,sim.state.position[1]);peak=Math.max(peak,horizontal(sim.state.velocity));
+  contactBudget+=sim.state.metrics.budgetHits;
+ }
+ for(const [x,z] of points.slice(1)){
+  let i=0;for(;i<17*hz;i++){
+   let [px,,pz]=sim.state.position;
+   if(Math.hypot(x-px,z-pz)<24)break;
+   step({forward:1,yaw:Math.atan2(px-x,pz-z)});
+  }
+  for(let j=0;j<Math.ceil(.55*hz);j++)step({});
+  const p=sim.state.position;
+  legs.push({reached:i<17*hz,distance:Math.hypot(x-p[0],z-p[2]),position:p.map(v=>+v.toFixed(2)),ticks:i});
+ }
+ return {legs,maxY,peak,contactBudget,falls:sim.state.falls,invalid:sim.state.invalid,teleports:sim.state.teleports};
+}
+const clean=r=>{assert.equal(r.falls,0);assert.equal(r.invalid,false);assert.equal(r.teleports,0);assert.equal(r.contactBudget,0);};
+for(const hz of [66,100]){
+ for(const route of ['loop','service','cargo','bank']){
+  test(hz+' Hz '+route+' physical route from same start',()=>{
+   const r=witness(hz,cityWaypoints[route]);clean(r);
+   assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));
+   assert.ok(r.peak>=249);
+   if(route==='cargo'){assert.ok(r.maxY>=76&&r.maxY<100);assert.ok(Math.abs(r.legs[2].position[1]-76)<.1);}
+   if(route==='bank'){assert.ok(r.maxY>=35&&r.maxY<60);assert.ok(r.peak>280);}
+   if(route==='loop'||route==='service')assert.ok(r.maxY<17);
+   console.log(JSON.stringify({hz,route,peak:+r.peak.toFixed(2),maxY:+r.maxY.toFixed(2),ticks:r.legs.map(l=>l.ticks),last:r.legs.at(-1).position}));
+  });
+ }
+ test(hz+' Hz solid freight obstacle rejects direct path',()=>{
+  const r=witness(hz,cityWaypoints.blocked);clean(r);
+  assert.equal(r.legs[0].reached,true);assert.equal(r.legs[1].reached,false);
+  assert.ok(r.legs[1].position[2]>760);
+ });
+}
