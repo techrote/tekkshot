@@ -226,7 +226,7 @@ function begin(keyboard){
     $('capturestatus').textContent='Requesting fullscreen game controls...';
     fullscreen.enter().then(status=>{
       if(!playing||status==='cancelled')return;
-      $('capturestatus').textContent=status==='locked'?'Game keys locked in fullscreen':status==='browser-requested'?'Browser fullscreen keyboard mode requested (shortcut support varies)':'Fullscreen key capture unavailable or denied; use the alternate slide key';
+      $('capturestatus').textContent=status==='locked'?'Fullscreen game controls active; use the alternate slide key if Ctrl conflicts':status==='browser-requested'?'Fullscreen requested; browser shortcuts still apply, use the alternate slide key':'Fullscreen key capture unavailable or denied; use the alternate slide key';
       $('notice').textContent=$('capturestatus').textContent;
     });
   }else $('capturestatus').textContent='Windowed controls: use '+$('slidekey').selectedOptions[0].textContent+' instead of Ctrl+W';
