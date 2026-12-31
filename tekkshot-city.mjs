@@ -7,7 +7,8 @@ import {RELAY_CHUNKS,buildRelayWalk} from './tekkshot-city-relay.mjs';
 import {RAIL_CHUNKS,buildRailCourt} from './tekkshot-city-rail.mjs';
 import {DUCT_CHUNKS,buildDuctway} from './tekkshot-city-duct.mjs';
 import {SETTLER_CHUNK,buildSettlers} from './tekkshot-city-settlers.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-settlers-v6';
+import {TRANSFER_CHUNK,buildTransfer} from './tekkshot-city-drydock.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-transfer-v7';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -160,7 +161,8 @@ const q=rail.landmarks;
 const duct=buildDuctway();objects.push(...duct.objects);
 const d=duct.landmarks;
 const settlers=buildSettlers(); objects.push(...settlers.objects); const a=settlers.landmarks;
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK]);
+const transfer=buildTransfer();objects.push(...transfer.objects);const t=transfer.landmarks;
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
@@ -178,6 +180,10 @@ export const cityWaypoints=Object.freeze({
  settlersWest:[[-950,850],[-950,648],a.southWest,a.crossWest,a.northWest,[-950,150]], 
  settlersCross:[[-950,850],[-950,648],a.southEast,a.crossEast,a.crossWest,a.northWest,[-950,150]],
  settlersBlocked:[[-950,850],[-950,250],a.blockedEast,a.blockedWest],
+ transferGallery:[[-950,850],[950,850],[1080,850],t.south,t.southDeck,t.split,t.northDeck,t.north,[1080,180],[950,180]],
+ transferBranch:[[-950,850],[950,850],[1080,850],t.south,t.southDeck,t.split,t.branch,t.east,t.eastNorth,[1230,180],[950,180]],
+ transferBypass:[[-950,850],[950,850],[1228,850],t.eastSouth,t.east,t.eastNorth,[1228,180],[950,180]],
+ transferBlocked:[[-950,850],[950,850],[950,420],t.blockedWest,t.blockedEast],
  railBlocked:[[-950,850],[-950,-580],xz(q.north)],
  exchangeBlocked:[[-950,850],[0,850],[0,560],[390,560]],
  blocked:[[-950,850],[-600,850],[-600,500]]

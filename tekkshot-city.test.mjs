@@ -8,6 +8,7 @@ import {RELAY_CHUNKS,buildRelayChunk,buildRelayWalk} from './tekkshot-city-relay
 import {RAIL_CHUNKS,buildRailCourt,buildRailChunk} from './tekkshot-city-rail.mjs';
 import {DUCT_CHUNKS,buildDuctway,buildDuctChunk} from './tekkshot-city-duct.mjs';
 import {SETTLER_CHUNK,buildSettlers} from './tekkshot-city-settlers.mjs';
+import {TRANSFER_CHUNK,buildTransfer} from './tekkshot-city-drydock.mjs';
 const horizontal=v=>Math.hypot(v[0],v[2]);
 
 test('shared collision scene owns every structural descriptor and decorative parts stay explicitly visual-only',()=>{
@@ -19,8 +20,8 @@ test('shared collision scene owns every structural descriptor and decorative par
   assert.ok(Number.isInteger(object.color));
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
- assert.equal(world.triangles,34);
- assert.ok(world.records.length<175,'detail kit must not inflate broadphase');
+ assert.equal(world.triangles,46);
+ assert.ok(world.records.length<=190,'detail kit must not inflate broadphase');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });
@@ -202,7 +203,7 @@ for(const hz of [66,100]){
 
 test('Settlers local source portable; rejects blocked cross aisles',()=>{
  const spec=JSON.parse(JSON.stringify(SETTLER_CHUNK)),source=buildSettlers();
- assert.equal(cityChunks.at(-1),SETTLER_CHUNK);assert.deepEqual(buildSettlers(spec),source);
+ assert.equal(cityChunks.at(-2),SETTLER_CHUNK);assert.deepEqual(buildSettlers(spec),source);
  const moved=buildSettlers({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);
  spec.vats[1][0]=245;assert.throws(()=>buildSettlers(spec),/clearance/);
@@ -217,5 +218,29 @@ for(const hz of [66,100]){
   assert.equal(r.legs.at(-1).reached,false,JSON.stringify(r));
   const scene={...city,objects:city.objects.filter(o=>!o.id.startsWith('ash-settlers-'))};
   const c=witness(hz,cityWaypoints.settlersBlocked,scene,1);clean(c);assert.equal(c.legs.at(-1).reached,true,JSON.stringify(c));
+ });
+}
+
+test('Transfer gallery editable source translates deck, ramps and split consistently',()=>{
+ const spec=JSON.parse(JSON.stringify(TRANSFER_CHUNK)),source=buildTransfer();
+ assert.equal(cityChunks.at(-1),TRANSFER_CHUNK);assert.deepEqual(buildTransfer(spec),source);
+ const moved=buildTransfer({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
+ for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+50,p[1]+3,p[2]-70])));}
+ assert.throws(()=>buildTransfer({...spec,deckY:90}),/envelope/);
+});
+for(const hz of [66,100]){
+ for(const [route,raised] of [['transferGallery',true],['transferBranch',true],['transferBypass',false]])test(hz+' Hz '+route+' real approach, descent and recovery',()=>{
+  const r=witness(hz,cityWaypoints[route],city,1);clean(r);
+  console.log(JSON.stringify({hz,route,maxY:r.maxY,legs:r.legs}));
+  assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));
+  if(raised){assert.ok(Math.abs(r.legs[4].position[1]-60)<.1,JSON.stringify(r));assert.ok(r.maxY>=60&&r.maxY<64,JSON.stringify(r));}
+  if(route==="transferBranch")assert.ok(Math.abs(r.legs[5].position[1]-16)<.1,JSON.stringify(r));
+  if(!raised)assert.ok(r.maxY<17,JSON.stringify(r));
+  assert.ok(Math.abs(r.legs.at(-1).position[1]-16)<.1,JSON.stringify(r));
+ });
+ test(hz+' Hz deck wall prevents illicit grade-level crossing',()=>{
+  const r=witness(hz,cityWaypoints.transferBlocked,city,1);clean(r);assert.equal(r.legs.at(-1).reached,false,JSON.stringify(r));
+  const scene={...city,objects:city.objects.filter(o=>!o.id.startsWith('cinder-transfer-'))};
+  const c=witness(hz,cityWaypoints.transferBlocked,scene,1);clean(c);assert.equal(c.legs.at(-1).reached,true,JSON.stringify(c));
  });
 }
