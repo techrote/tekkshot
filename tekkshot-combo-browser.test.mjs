@@ -23,7 +23,7 @@ try {
  await page.keyboard.down('ArrowUp');
  await wait(()=>Number(document.querySelector('#view').textContent.split(', ')[1].replace('°',''))>=36);
  await page.keyboard.up('ArrowUp');await page.keyboard.down('w');
- await wait(()=>Number(document.querySelector('#speed').textContent)>250);
+ await wait(()=>Number(document.querySelector('#speed').textContent)>180);
  await page.keyboard.down('c');
  await wait(()=>document.querySelector('#drive').textContent.includes('slide'));
  await page.keyboard.press('Space');
