@@ -5,7 +5,7 @@
 <title>TEKKSHOT | Movement calibration</title><link rel="stylesheet" href="tekkshot.css">
 </head><body>
 <div id="world"></div>
-<header><div><b>TEKKSHOT</b><span> // PRE-ALPHA / SWITCHYARD</span></div><a href="index.html">Websurf classic reference</a></header>
+<header><div><b>TEKKSHOT</b><span id="location"> // PRE-ALPHA / SWITCHYARD</span></div><a href="index.html">Websurf classic reference</a></header>
 <section id="telemetry" aria-label="Movement telemetry">
   <div><strong id="speed">0</strong><small> u/s HORIZONTAL</small></div>
   <div id="drive">GROUND // SR40</div><div id="stats">Tick 0</div><div id="launch">No launch recorded</div>
@@ -37,7 +37,7 @@
  </div>
  <p><kbd>W A S D</kbd> steer &nbsp; <kbd>Shift</kbd> SR50 modifier &nbsp; <kbd>Ctrl or alternate C/X</kbd> directional slide / wallslide &nbsp; <kbd>Ctrl or C/X + Space</kbd> bullet jump &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>E</kbd> airborne rocket &nbsp; <kbd>Q</kbd> glide &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> pause</p>
  <p class="hint">Try W then W+D, then W+D+Shift, holding until speed stabilises. Turn gently during your run-up and jump. Reverse/side braking and broad approach alignment affect actual speed. Aim up then Ctrl+Space; slide with C+W (safe in browser tabs) and release to brake. Ctrl+W may close a tab unless fullscreen gaming controls are granted. Escape returns to the menu and releases capture. Left paired rails mark a slide lane; the right raised deck and tall wall allow edge and wall practice.</p>
- <button id="play" disabled>Enter yard (mouse capture)</button><button id="keyboard" disabled>Keyboard-only entry</button>
+ <p><a id="maplink" href="?map=city">Explore Sump Junction</a></p><button id="play" disabled>Enter yard (mouse capture)</button><button id="keyboard" disabled>Keyboard-only entry</button>
  <p id="notice" role="status">Initializing renderer...</p>
 </section>
 <footer id="footer">Movement lab, not a finished game. <a href="index.html">Classic courses unchanged.</a></footer>

@@ -1,11 +1,18 @@
 import {createSimulation} from './simulation.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
 import {yard} from './tekkshot-yard.mjs';
+import {city} from './tekkshot-city.mjs';
 import {createFullscreenControls} from './tekkshot-fullscreen.mjs';
 import {createWorldRenderer} from './render-world.mjs';
 import {createPresentationBuffer} from './presentation.mjs';
 
 const $=id=>document.getElementById(id);
+const activeMap=new URLSearchParams(location.search).get('map')==='city'?'city':'yard';
+const activeScene=activeMap==='city'?city:yard;
+document.body.dataset.map=activeMap;
+$('location').textContent=activeMap==='city'?' // PRE-ALPHA / SUMP JUNCTION':' // PRE-ALPHA / SWITCHYARD';
+$('maplink').href=activeMap==='city'?'?map=yard':'?map=city';
+$('maplink').textContent=activeMap==='city'?'Return to Switchyard':'Explore Sump Junction';
 let world,sim,presentation,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false;
 const pressed=new Set(),sensitivity=.0025;
 const fullscreen=createFullscreenControls(document,navigator.keyboard);
@@ -13,7 +20,7 @@ const slideCodes=()=>['ControlLeft','ControlRight',$('slidekey').value];
 function numeric(id,fallback){const input=$(id),value=input.valueAsNumber;return Number.isFinite(value)?Math.max(Number(input.min),Math.min(Number(input.max),value)):fallback;}
 function selectedProfile(){return {...TEKKSHOT_DEFAULT,sr50HeadingLock:$('lock').checked,autoBhop:$('auto').checked,jumpBufferSeconds:numeric('buffer',TEKKSHOT_DEFAULT.jumpBufferSeconds),launchGain:numeric('gain',TEKKSHOT_DEFAULT.launchGain),launchHorizontalMax:numeric('horizontal',TEKKSHOT_DEFAULT.launchHorizontalMax),launchVerticalMax:numeric('vertical',TEKKSHOT_DEFAULT.launchVerticalMax),airAssist:numeric('airassist',TEKKSHOT_DEFAULT.airAssist),bulletMinSpeed:numeric('bulletmin',TEKKSHOT_DEFAULT.bulletMinSpeed),bulletBlend:numeric('bulletblend',TEKKSHOT_DEFAULT.bulletBlend),rocketImpulse:numeric('rocketimpulse',TEKKSHOT_DEFAULT.rocketImpulse),rocketCooldown:numeric('rocketcooldown',TEKKSHOT_DEFAULT.rocketCooldown),rocketProjectionCap:numeric('rocketcap',TEKKSHOT_DEFAULT.rocketProjectionCap),glideGravity:numeric('glidegravity',TEKKSHOT_DEFAULT.glideGravity),glideFallSpeed:numeric('glidefall',TEKKSHOT_DEFAULT.glideFallSpeed)};}
 function newSimulation(){
-  sim=createSimulation(yard,{hz:Number($('hz').value),launch:0,...($('profile').value==='tekkshot'?{tekkshotProfile:selectedProfile()}: {})});
+  sim=createSimulation(activeScene,{hz:Number($('hz').value),launch:0,...($('profile').value==='tekkshot'?{tekkshotProfile:selectedProfile()}: {})});
   presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=false;pressed.clear();
   $('launch').textContent='No launch recorded';updateHUD();
 }
@@ -90,7 +97,7 @@ try{
   $('backend').value=initialBackend;
   world=createWorldRenderer({container:$('world'),pixelRatio:1,backend:initialBackend});
   world.onCanvasChange(()=>{if(playing)pause();});
-  newSimulation();world.load(yard,{name:yard.name,mode:'lab',theme:0});
+  newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
   const ready=await world.ready;
   $('notice').textContent='Backend: '+ready.activeBackend+' | Keyboard-only: arrows look, WASD move.';
   $('play').disabled=$('keyboard').disabled=false;
