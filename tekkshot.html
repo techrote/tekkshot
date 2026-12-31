@@ -15,7 +15,7 @@
 <section id="menu" aria-label="Movement settings">
  <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: approach-powered jump, buffered landings, permissive airstrafe, directional slide, aim-directed bullet jump, contact-guided wallslide and physical crouch-hop. Hold Q to glide; tap E for directional airborne rocket correction. Sump Junction city is playable; combat remains future work.</p>
  <div class="form">
- <label>Profile <select id="profile"><option value="tekkshot">Tekkshot / assisted landing</option><option value="classic">Classic donor (same yard)</option></select></label>
+ <label>Profile <select id="profile"><option value="tekkshot">Tekkshot / accessible</option><option value="precision">Tekkshot / precision</option><option value="custom">Tekkshot / custom</option><option value="classic">Classic donor (same yard)</option></select></label>
  <label>Simulation <select id="hz"><option>66</option><option>100</option></select> Hz</label>
  <label>Renderer <select id="backend"><option value="webgpu">WebGPU preferred</option><option value="webgl">WebGL</option></select></label>
  <label>Alternate slide key <select id="slidekey"><option value="KeyC">C</option><option value="KeyX">X</option></select></label>
@@ -39,9 +39,13 @@
  <label>Glide gravity scale <input id="glidegravity" type="number" min=".05" max="1" step=".01" value=".18"></label>
  <label>Glide descent target <input id="glidefall" type="number" min="40" max="400" step="10" value="90"></label>
  </div>
+ <p class="hint" id="profilehelp">Accessible enables held jumps, generous input timing and air assist; precision keeps Tekkshot movement but requires manual landing timing and raw projected air input. Changing a tuning field creates a custom profile.</p>
  <p><kbd>W A S D</kbd> steer &nbsp; <kbd>Shift</kbd> SR50 modifier &nbsp; <kbd>Ctrl or alternate C/X</kbd> directional slide / wallslide &nbsp; <kbd>Ctrl or C/X + Space</kbd> bullet jump &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>V</kbd> crouch (hold) &nbsp; <kbd>V + Space</kbd> crouch-hop &nbsp; <kbd>E</kbd> airborne rocket &nbsp; <kbd>Q</kbd> glide &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> pause</p>
  <p class="hint">Try W then W+D, then W+D+Shift, holding until speed stabilises. Turn gently during your run-up and jump. Reverse/side braking and broad approach alignment affect actual speed. Aim up then Ctrl+Space; slide with C+W (safe in browser tabs) and release to brake. Ctrl+W may close a tab unless fullscreen gaming controls are granted. Escape returns to the menu and releases capture. Left paired rails mark a slide lane; the low yellow inspection canopy left of spawn can only be passed under crouched. Hold V and hop under low clearance; standing waits until space is free. The right raised deck and tall wall allow edge and wall practice. While descending, hold C and steer diagonally into a real wall to keep your tangent motion and slow your fall; leave its edge or release C to fall normally.</p>
  <p><a id="maplink" href="?map=city">Explore Sump Junction</a></p><button id="play" disabled>Enter yard (mouse capture)</button><button id="keyboard" disabled>Keyboard-only entry</button> <button id="savereplay" disabled>Export local input run</button>
+ <div class="local-files"><label>Watch a recorded run (same map) <input id="loadreplay" type="file" accept=".json,application/json" disabled></label>
+ <button id="playreplay" disabled>Watch verified run</button><p id="replayinfo" role="status">Record or choose a local Tekkshot input run.</p>
+ <button id="savesettings" disabled>Export movement settings</button><label>Import movement settings <input id="loadsettings" type="file" accept=".json,application/json" disabled></label></div>
  <p id="notice" role="status">Initializing renderer...</p>
 </section>
 <footer id="footer">Movement lab, not a finished game. <a href="index.html">Classic courses unchanged.</a></footer>

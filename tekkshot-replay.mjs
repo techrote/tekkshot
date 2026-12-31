@@ -82,3 +82,28 @@ export function verifyTekkshotReplay(source,scene,options){
  if(stateHash(sim.state)!==r.final)throw Error('Tekkshot replay final state diverged');
  return {ticks:r.ticks,final:stateHash(sim.state),state:sim.state,identity};
 }
+
+// The lab accepts only a run from its own current compiled scene and ordinary
+// movement settings. Imported files cannot supply arbitrary launch/gravity/world.
+export function prepareTekkshotPlayback(source,scene){
+ if(typeof source!=='string'||source.length>TEKKSHOT_REPLAY_LIMITS.bytes)throw Error('Tekkshot replay size limit');
+ const replay=JSON.parse(source);
+ const profile=validateTekkshotProfile(replay?.identity?.profile);
+ const options={hz:replay.identity.hz,launch:0,tekkshotProfile:profile};
+ const verified=verifyTekkshotReplay(source,scene,options);
+ const sim=createSimulation(scene,options);
+ let cursor=0,offset=0,ticks=0;
+ return {sim,identity:verified.identity,total:replay.ticks,final:verified.final,
+  get ticks(){return ticks;},get done(){return ticks===replay.ticks;},
+  reset(){sim.reset();cursor=offset=ticks=0;},
+  step(){
+   if(ticks===replay.ticks)return sim.state;
+   const f=replay.frames[cursor];
+   if(offset===0&&f[6])sim.clearTekkshotInput();
+   const state=sim.step(unpack(f));ticks++;offset++;
+   if(offset===f[0]){cursor++;offset=0;}
+   if(ticks===replay.ticks&&stateHash(state)!==verified.final)throw Error('Tekkshot playback final state diverged');
+   return state;
+  }
+ };
+}

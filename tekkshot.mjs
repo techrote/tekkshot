@@ -1,6 +1,7 @@
 import {createSimulation} from './simulation.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
-import {createTekkshotRun} from './tekkshot-replay.mjs';
+import {createTekkshotRun,prepareTekkshotPlayback,TEKKSHOT_REPLAY_LIMITS} from './tekkshot-replay.mjs';
+import {TEKKSHOT_PRESETS,TEKKSHOT_SETTINGS_LIMIT,settingsForProfile,parseTekkshotSettings,loadTekkshotSettings,saveTekkshotSettings} from './tekkshot-profiles.mjs';
 import {yard} from './tekkshot-yard.mjs';
 import {city} from './tekkshot-city.mjs';
 import {createFullscreenControls} from './tekkshot-fullscreen.mjs';
@@ -14,17 +15,62 @@ document.body.dataset.map=activeMap;
 $('location').textContent=activeMap==='city'?' // PRE-ALPHA / SUMP JUNCTION':' // PRE-ALPHA / SWITCHYARD';
 $('maplink').href=activeMap==='city'?'?map=yard':'?map=city';
 $('maplink').textContent=activeMap==='city'?'Return to Switchyard':'Explore Sump Junction';
-let world,sim,recording,presentation,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false;
+let world,sim,recording,playback,loadedRun,settings,presentation,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false;
 const pressed=new Set(),sensitivity=.0025;
+let importRevision=0;
+const fields={lock:"sr50HeadingLock",auto:"autoBhop",buffer:"jumpBufferSeconds",coyote:"coyoteSeconds",crouchheight:"crouchHalfHeight",gain:"launchGain",horizontal:"launchHorizontalMax",vertical:"launchVerticalMax",airassist:"airAssist",bulletmin:"bulletMinSpeed",bulletblend:"bulletBlend",rocketimpulse:"rocketImpulse",rocketcooldown:"rocketCooldown",rocketcap:"rocketProjectionCap",wallgravity:"wallGravity",wallfall:"wallFallSpeed",glidegravity:"glideGravity",glidefall:"glideFallSpeed"};
 const fullscreen=createFullscreenControls(document,navigator.keyboard);
 const slideCodes=()=>['ControlLeft','ControlRight',$('slidekey').value];
 function numeric(id,fallback){const input=$(id),value=input.valueAsNumber;return Number.isFinite(value)?Math.max(Number(input.min),Math.min(Number(input.max),value)):fallback;}
-function selectedProfile(){return {...TEKKSHOT_DEFAULT,sr50HeadingLock:$('lock').checked,autoBhop:$('auto').checked,jumpBufferSeconds:numeric('buffer',TEKKSHOT_DEFAULT.jumpBufferSeconds),coyoteSeconds:numeric('coyote',TEKKSHOT_DEFAULT.coyoteSeconds),crouchHalfHeight:numeric('crouchheight',TEKKSHOT_DEFAULT.crouchHalfHeight),launchGain:numeric('gain',TEKKSHOT_DEFAULT.launchGain),launchHorizontalMax:numeric('horizontal',TEKKSHOT_DEFAULT.launchHorizontalMax),launchVerticalMax:numeric('vertical',TEKKSHOT_DEFAULT.launchVerticalMax),airAssist:numeric('airassist',TEKKSHOT_DEFAULT.airAssist),bulletMinSpeed:numeric('bulletmin',TEKKSHOT_DEFAULT.bulletMinSpeed),bulletBlend:numeric('bulletblend',TEKKSHOT_DEFAULT.bulletBlend),rocketImpulse:numeric('rocketimpulse',TEKKSHOT_DEFAULT.rocketImpulse),rocketCooldown:numeric('rocketcooldown',TEKKSHOT_DEFAULT.rocketCooldown),rocketProjectionCap:numeric('rocketcap',TEKKSHOT_DEFAULT.rocketProjectionCap),wallGravity:numeric('wallgravity',TEKKSHOT_DEFAULT.wallGravity),wallFallSpeed:numeric('wallfall',TEKKSHOT_DEFAULT.wallFallSpeed),glideGravity:numeric('glidegravity',TEKKSHOT_DEFAULT.glideGravity),glideFallSpeed:numeric('glidefall',TEKKSHOT_DEFAULT.glideFallSpeed)};}
+// Guard the browser storage accessor itself (e.g. opaque/file origins).
+const local=()=>{try{return window.localStorage;}catch{return null;}};
+function selectedProfile(){
+ const p={...TEKKSHOT_DEFAULT,...(settings?.profile||{})};
+ for(const [id,name] of Object.entries(fields)){const el=$(id);p[name]=el.type==='checkbox'?el.checked:numeric(id,p[name]);}
+ return p;
+}
+function showSettings(value){
+ settings=value;$('profile').value=value.mode;$('hz').value=String(value.hz);
+ const p=value.profile||TEKKSHOT_DEFAULT;
+ for(const [id,name] of Object.entries(fields)){const el=$(id);if(el.type==='checkbox')el.checked=p[name];else el.value=String(p[name]);el.disabled=value.mode==='classic';}
+}
+function changeSettings(value){
+ if(playing)pause();
+ showSettings(value);
+ const stored=saveTekkshotSettings(local(),value);
+ newSimulation();
+ $('notice').textContent=stored?'Movement settings saved locally. New run started.':'Movement settings applied; local storage unavailable.';
+}
 function newSimulation(){
-  const options={hz:Number($('hz').value),launch:0,...($('profile').value==='tekkshot'?{tekkshotProfile:selectedProfile()}: {})};
+  ++importRevision;playback=null;
+  const options={hz:settings.hz,launch:0,...(settings.profile?{tekkshotProfile:settings.profile}: {})};
   recording=options.tekkshotProfile?createTekkshotRun(activeScene,options):null;sim=recording?.sim||createSimulation(activeScene,options);$('savereplay').disabled=!recording;
+  initPresentation();
+}
+function initPresentation(){
   presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=false;pressed.clear();
   $('launch').textContent='No launch recorded';updateHUD();
+}
+function downloadJSON(data,name){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function readFileInput(input,limit,apply){
+ const f=input.files?.[0];input.value='';if(!f)return;
+ const revision=++importRevision;
+ try {
+  if(f.size>limit)throw Error('Local file exceeds its size limit');
+  const raw=await f.text();
+  if(revision!==importRevision||playing)return;
+  apply(raw);
+ }catch(e){if(revision===importRevision)$('notice').textContent=e.message;}
+}
+function beginReplay(){
+ if(!loadedRun||playing)return;
+ try{
+  playback=loadedRun;playback.reset();recording=null;sim=playback.sim;
+  $('savereplay').disabled=true;initPresentation();
+  playing=true;keyboardMode=true;paused=false;document.body.classList.add('playing');$('exit').hidden=false;$('capturestatus').textContent='Local verified replay • Esc to stop';
+ }catch(e){$('notice').textContent=e.message;}
 }
 function updateHUD(){
   const s=sim.state,p=sim.settings.tekkshotProfile;
@@ -35,12 +81,12 @@ function updateHUD(){
   if(s.tekkshotWall)$('drive').textContent+=' @ '+s.tekkshotWall.id+' / n '+s.tekkshotWall.normal.map(x=>x.toFixed(1)).join(',');
   $('position').textContent='XYZ '+s.position.map(x=>x.toFixed(1)).join(', ');
   $('stats').textContent='Tick '+s.tick+' | VY '+s.velocity[1].toFixed(1)+' | Falls '+s.falls;
-  $('identity').textContent=sim.settings.physicsVersion+' / '+sim.settings.hz+' Hz'+(recording?' / '+recording.identity.key:'');
+  $('identity').textContent=sim.settings.physicsVersion+' / '+sim.settings.hz+' Hz'+(recording?' / '+recording.identity.key:playback?' / '+playback.identity.key+' / REPLAY '+playback.ticks+'/'+playback.total:'');
   for(const event of s.events)if(event.type==='rocket')$('launch').textContent='Rocket +'+event.thrust.toFixed(1)+' u/s';
   for(const event of s.events)if(event.type==='jump')$('launch').textContent=event.technique==='bullet-jump'?'Bullet jump '+event.launchSpeed.toFixed(1)+' u/s':event.technique==='coyote'?'Coyote jump':event.technique==='crouch-hop'?'Crouch hop':event.approachSpeed===undefined?'Classic jump':'Launch '+event.approachSpeed.toFixed(1)+' +'+event.bonus.toFixed(1)+' | Y +'+event.verticalBonus.toFixed(1);
 }
 function pause(){
-  playing=false;keyboardMode=false;paused=true;accumulator=0;jumpTap=slideTap=rocketTap=false;pressed.clear();if(recording)recording.clearInput();else sim?.clearTekkshotInput?.();
+  playing=false;keyboardMode=false;paused=true;accumulator=0;jumpTap=slideTap=rocketTap=false;pressed.clear();if(recording)recording.clearInput();else if(!playback)sim?.clearTekkshotInput?.();
   document.body.classList.remove('playing');updateHUD();
   fullscreen.release();
   $('exit').hidden=true;
@@ -48,7 +94,8 @@ function pause(){
 }
 function begin(keyboard){
   if(fullscreen.isPending())return;
-  playing=true;keyboardMode=keyboard;paused=false;
+  if(playback)newSimulation();
+  ++importRevision;playing=true;keyboardMode=keyboard;paused=false;
   document.body.classList.add('playing');world.canvas.focus();
   if(!keyboard)try{
     const result=world.canvas.requestPointerLock();
@@ -66,6 +113,11 @@ function begin(keyboard){
 }
 const axis=(positive,negative)=>Number(pressed.has(positive))-Number(pressed.has(negative));
 function tick(){
+  if(playback){
+   try{playback.step();}catch(e){pause();$('notice').textContent=e.message;return;}lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;presentation.advance(sim.state);updateHUD();
+   if(playback.done){pause();$('notice').textContent='Replay finished: '+playback.total+' ticks • '+playback.final;}
+   return;
+  }
   if(keyboardMode){lookYaw-=axis('ArrowRight','ArrowLeft')*2*sim.settings.dt;lookPitch=Math.max(-1.45,Math.min(1.45,lookPitch+axis('ArrowUp','ArrowDown')*1.5*sim.settings.dt));}
   (recording||sim).step({forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight'),ctrl:slideTap||slideCodes().some(code=>pressed.has(code)),rocket:rocketTap||pressed.has('KeyE'),glide:pressed.has('KeyQ'),crouch:pressed.has('KeyV')});
   jumpTap=slideTap=rocketTap=false;lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;presentation.advance(sim.state);updateHUD();
@@ -73,7 +125,7 @@ function tick(){
 function frame(now){
   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
   if(playing&&!document.hidden&&(keyboardMode||document.pointerLockElement===world.canvas)){
-    accumulator+=dt;while(accumulator>=sim.settings.dt){tick();accumulator-=sim.settings.dt;}
+    accumulator+=dt;while(playing&&accumulator>=sim.settings.dt){accumulator-=sim.settings.dt;tick();}
   }
   world.render(presentation.sample(paused?1:accumulator/sim.settings.dt),{yaw:lookYaw,pitch:lookPitch,fov:95,effects:.15,atmosphere:false});
   requestAnimationFrame(frame);
@@ -81,6 +133,7 @@ function frame(now){
 document.addEventListener('keydown',e=>{
   if(!playing)return;
   if(e.code==='Escape'){pause();return;}
+  if(playback)return;
   if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','KeyQ','KeyE','KeyV',...slideCodes()].includes(e.code))return;
   e.preventDefault();
   if(e.code==='KeyR'&&!e.repeat){newSimulation();return;}
@@ -90,7 +143,7 @@ document.addEventListener('keydown',e=>{
   pressed.add(e.code);
 });
 document.addEventListener('keyup',e=>pressed.delete(e.code));
-document.addEventListener('mousemove',e=>{if(playing&&document.pointerLockElement===world.canvas){lookYaw-=e.movementX*sensitivity;lookPitch=Math.max(-1.45,Math.min(1.45,lookPitch-e.movementY*sensitivity));}});
+document.addEventListener('mousemove',e=>{if(playing&&!playback&&document.pointerLockElement===world.canvas){lookYaw-=e.movementX*sensitivity;lookPitch=Math.max(-1.45,Math.min(1.45,lookPitch-e.movementY*sensitivity));}});
 document.addEventListener('pointerlockchange',()=>{if(playing&&!keyboardMode&&document.pointerLockElement!==world.canvas)pause();});
 document.addEventListener('pointerlockerror',()=>{pause();$('notice').textContent='Mouse capture unavailable; keyboard-only entry remains available.';});
 document.addEventListener('fullscreenchange',()=>{if(playing&&fullscreen.isOwned()&&!document.fullscreenElement)pause();});
@@ -102,13 +155,29 @@ try{
   $('backend').value=initialBackend;
   world=createWorldRenderer({container:$('world'),pixelRatio:1,backend:initialBackend});
   world.onCanvasChange(()=>{if(playing)pause();});
-  newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
+  showSettings(loadTekkshotSettings(local()));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
   const ready=await world.ready;
   $('notice').textContent='Backend: '+ready.activeBackend+' | Keyboard-only: arrows look, WASD move.';
   $('play').disabled=$('keyboard').disabled=false;
   $('play').onclick=()=>begin(false);$('keyboard').onclick=()=>begin(true);$('exit').onclick=pause;
-  $('savereplay').onclick=()=>{try{const data=recording.exportReplay();const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='tekkshot-'+data.identity.key+'-run.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('notice').textContent='Exported '+data.ticks+' recorded ticks (Tekkshot only).';}catch(e){$('notice').textContent=e.message;}};
-  for(const id of ['profile','hz','lock','auto','buffer','coyote','crouchheight','gain','horizontal','vertical','airassist','bulletmin','bulletblend','rocketimpulse','rocketcooldown','rocketcap','wallgravity','wallfall','glidegravity','glidefall'])$(id).onchange=()=>{newSimulation();};
+  $('loadreplay').disabled=$('savesettings').disabled=$('loadsettings').disabled=false;
+  $('savereplay').onclick=()=>{try{const data=recording.exportReplay();downloadJSON(data,'tekkshot-'+data.identity.key+'-run.json');$('notice').textContent='Exported '+data.ticks+' recorded ticks (Tekkshot only).';}catch(e){$('notice').textContent=e.message;}};
+  $('loadreplay').onchange=()=>readFileInput($('loadreplay'),TEKKSHOT_REPLAY_LIMITS.bytes,raw=>{
+   const candidate=prepareTekkshotPlayback(raw,activeScene);
+   loadedRun=candidate;$('playreplay').disabled=false;
+   $('replayinfo').textContent='Verified '+candidate.total+' ticks at '+candidate.identity.hz+' Hz • '+candidate.identity.key;
+   $('notice').textContent='Local run verified. Watch it without replacing your saved movement settings.';
+  });
+  $('playreplay').onclick=beginReplay;
+  $('savesettings').onclick=()=>downloadJSON(settings,'tekkshot-movement-settings.json');
+  $('loadsettings').onchange=()=>readFileInput($('loadsettings'),TEKKSHOT_SETTINGS_LIMIT,raw=>changeSettings(parseTekkshotSettings(raw)));
+  $('profile').onchange=()=>{
+   const mode=$('profile').value;
+   const p=mode==='classic'?null:TEKKSHOT_PRESETS[mode]||settings.profile||TEKKSHOT_DEFAULT;
+   changeSettings(settingsForProfile(settings.hz,p,mode));
+  };
+  $('hz').onchange=()=>changeSettings(settingsForProfile(Number($('hz').value),settings.profile,settings.mode));
+  for(const id of Object.keys(fields))$(id).onchange=()=>changeSettings(settingsForProfile(settings.hz,selectedProfile(),'custom'));
   $('backend').onchange=async()=>{pause();$('play').disabled=$('keyboard').disabled=true;
     try{const result=await world.setBackend($('backend').value);$('notice').textContent='Backend: '+result.activeBackend;}
     finally{$('play').disabled=$('keyboard').disabled=false;}
