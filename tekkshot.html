@@ -13,7 +13,7 @@
 </section>
 <div class="crosshair" aria-hidden="true">+</div>
 <section id="menu" aria-label="Movement settings">
- <h1>BUILD SPEED. CARRY THE LINE.</h1><p>First movement slice: independently driven axes, approach-powered first jump, buffered landing and hold-to-bhop. City, combat and aerial tools are not yet implemented.</p>
+ <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: approach-powered jump, buffered landings, permissive airstrafe, directional slide, aim-directed bullet jump and contact-guided wallslide. City, combat, wing and rocket remain future work.</p>
  <div class="form">
  <label>Profile <select id="profile"><option value="tekkshot">Tekkshot / assisted landing</option><option value="classic">Classic donor (same yard)</option></select></label>
  <label>Simulation <select id="hz"><option>66</option><option>100</option></select> Hz</label>
@@ -24,9 +24,12 @@
  <label>Launch gain <input id="gain" type="number" min="0" max="2" step=".1" value=".8"></label>
  <label>Horizontal bonus limit <input id="horizontal" type="number" min="0" max="200" step="5" value="100"></label>
  <label>Vertical bonus limit <input id="vertical" type="number" min="0" max="100" step="5" value="40"></label>
+ <label>Air assist <input id="airassist" type="number" min="0" max="1" step=".1" value=".8"></label>
+ <label>Bullet min speed <input id="bulletmin" type="number" min="0" max="700" step="25" value="350"></label>
+ <label>Bullet aim blend <input id="bulletblend" type="number" min="0" max="1" step=".1" value="1"></label>
  </div>
- <p><kbd>W A S D</kbd> steer &nbsp; <kbd>Shift</kbd> SR50 modifier &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> pause</p>
- <p class="hint">Try W then W+D, then W+D+Shift, holding until speed stabilises. Turn gently during your run-up and jump. Reverse/side braking and broad approach alignment affect actual speed.</p>
+ <p><kbd>W A S D</kbd> steer &nbsp; <kbd>Shift</kbd> SR50 modifier &nbsp; <kbd>Ctrl</kbd> directional slide / wallslide &nbsp; <kbd>Ctrl+Space</kbd> bullet jump &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> pause</p>
+ <p class="hint">Try W then W+D, then W+D+Shift, holding until speed stabilises. Turn gently during your run-up and jump. Reverse/side braking and broad approach alignment affect actual speed. Aim up then Ctrl+Space; slide with Ctrl+W and release to brake. Left paired rails mark a slide lane; the right raised deck and tall wall allow edge and wall practice.</p>
  <button id="play" disabled>Enter yard (mouse capture)</button><button id="keyboard" disabled>Keyboard-only entry</button>
  <p id="notice" role="status">Initializing renderer...</p>
 </section>

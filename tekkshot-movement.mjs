@@ -1,8 +1,8 @@
 import {accelerate,groundFriction} from './physics.mjs';
 import {dot,scale,add,normalize} from './collision.mjs';
 
-export const TEKKSHOT_MOVEMENT_VERSION='tekkshot-ground-drive-1';
-export const TEKKSHOT_DEFAULT=Object.freeze({sr50HeadingLock:false,autoBhop:true,jumpBufferSeconds:.12,launchGain:.8,launchHorizontalMax:100,launchVerticalMax:40,approachSeconds:.12});
+export const TEKKSHOT_MOVEMENT_VERSION='tekkshot-movement-2';
+export const TEKKSHOT_DEFAULT=Object.freeze({sr50HeadingLock:false,autoBhop:true,jumpBufferSeconds:.12,launchGain:.8,launchHorizontalMax:100,launchVerticalMax:40,approachSeconds:.12,airAssist:.8,slideImpulse:35,slideFriction:.2,bulletMinSpeed:350,bulletBlend:1,coyoteSeconds:.09,wallFallSpeed:180});
 const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 
 /** A separate, strictly validated identity. The inherited movement profile is not reinterpreted. */
@@ -12,7 +12,7 @@ export function validateTekkshotProfile(value) {
   for(const name of ['sr50HeadingLock','autoBhop']){
     if(typeof value[name]!=='boolean')throw Error('Invalid Tekkshot option: '+name);result[name]=value[name];
   }
-  for(const [name,lo,hi] of [['jumpBufferSeconds',0,.3],['launchGain',0,2],['launchHorizontalMax',0,200],['launchVerticalMax',0,100],['approachSeconds',.05,.5]]){
+  for(const [name,lo,hi] of [['jumpBufferSeconds',0,.3],['launchGain',0,2],['launchHorizontalMax',0,200],['launchVerticalMax',0,100],['approachSeconds',.05,.5],['airAssist',0,1],['slideImpulse',0,100],['slideFriction',0,1],['bulletMinSpeed',0,700],['bulletBlend',0,1],['coyoteSeconds',0,.2],['wallFallSpeed',60,600]]){
     if(!Number.isFinite(value[name])||value[name]<lo||value[name]>hi)throw Error('Invalid Tekkshot option: '+name);result[name]=value[name];
   }
   return Object.freeze(result);
@@ -29,30 +29,70 @@ export function driveGround(relative,forward,strafe,basisYaw,sr50,dt,accel=10) {
   return result;
 }
 
+// Broaden a deliberate forward/lateral steering window without steering idle input.
+export function driveAir(velocity,wish,strafe,cap,budget,assist) {
+  const speed=Math.hypot(velocity[0],velocity[2]);
+  if(speed>120&&strafe&&assist) {
+    const heading=[velocity[0]/speed,0,velocity[2]/speed],alignment=dot(heading,wish);
+    if(alignment>0&&alignment<.75) {
+      const tangent=normalize(add(wish,scale(heading,-alignment)));
+      const weight=assist*(1-alignment/.75);
+      wish=normalize(add(scale(wish,1-weight),scale(tangent,weight)));
+    }
+  }
+  return accelerate(velocity,wish,cap,budget);
+}
+export function bulletVelocity(velocity,yaw,pitch,minSpeed,blend) {
+  const [f]=axes(yaw),aim=[f[0]*Math.cos(pitch),Math.sin(pitch),f[2]*Math.cos(pitch)];
+  const speed=Math.hypot(...velocity),direction=speed>1e-8?normalize(velocity):aim;
+  const mixed=add(scale(direction,1-blend),scale(aim,blend));
+  return scale(Math.hypot(...mixed)>1e-8?normalize(mixed):aim,Math.max(speed,minSpeed));
+}
 export function createTekkshotGroundController(profile,dt) {
-  let held=false,buffer=0,groundSeconds=0,lockYaw=null,priorSr50=false;
+  let held=false,buffer=0,groundSeconds=0,lockYaw=null,priorSr50=false,slideRequested=false,sliding=false,coyote=0,bufferCtrl=false;
   // Edges/timers are simulation state private to this versioned profile.
-  function reset(){held=false;buffer=0;groundSeconds=0;lockYaw=null;priorSr50=false;}
-  function step({velocity,grounded,forward,strafe,yaw,input,friction,acceleration,jumpImpulse}){
+  function reset(){held=false;buffer=0;groundSeconds=0;lockYaw=null;priorSr50=false;slideRequested=false;sliding=false;coyote=0;bufferCtrl=false;}
+  function step({velocity,grounded,forward,strafe,yaw,pitch=0,input,friction,acceleration,jumpImpulse,contact,normal,airCap,airBudget,carrier=[0,0,0]}){
     const sr50=Boolean(input.sr50);
     if(sr50&&!priorSr50)lockYaw=yaw;
     if(!sr50)lockYaw=null;
     priorSr50=sr50;
     const driveYaw=sr50&&profile.sr50HeadingLock?lockYaw:yaw;
     const pressed=Boolean(input.jump),edge=pressed&&!held;held=pressed;
-    if(edge)buffer=profile.jumpBufferSeconds;
-    if(!grounded){groundSeconds=0;buffer=Math.max(0,buffer-dt);return null;}
-    groundSeconds+=dt;
-    const fire=edge||buffer>0||(profile.autoBhop&&pressed);
+    const ctrl=Boolean(input.ctrl),[f,s]=axes(driveYaw);
+    const [af,as]=axes(yaw),wish=normalize(add(scale(f,forward),scale(s,strafe))),airWish=normalize(add(scale(af,forward),scale(as,strafe)));
+    const directional=dot(wish,wish)>0;
+    if(edge){buffer=profile.jumpBufferSeconds;bufferCtrl=ctrl;}
+    const slideRequest=ctrl&&directional,slideEdge=slideRequest&&!slideRequested;
+    slideRequested=slideRequest;
+    if(grounded){coyote=profile.coyoteSeconds;groundSeconds+=dt;}
+    else {groundSeconds=0;sliding=false;}
+    const manual=edge||buffer>0,bullet=edge?ctrl:bufferCtrl;
+    const fire=grounded?(manual||(profile.autoBhop&&pressed&&!ctrl)):(manual&&coyote>0);
     if(!fire){
       buffer=Math.max(0,buffer-dt);
-      return {velocity:driveGround(groundFriction(velocity,dt,friction),forward,strafe,driveYaw,sr50,dt,acceleration),jump:false};
+      if(!grounded){
+        coyote=Math.max(0,coyote-dt);
+        const result=driveAir(velocity,airWish,strafe,airCap,airBudget,profile.airAssist);
+        const wall=contact==='WALL'&&normal&&Math.abs(normal[1])<.2&&dot(airWish,normal)<-.1&&result[1]<-profile.wallFallSpeed&&ctrl;
+        if(wall)result[1]=Math.min(-profile.wallFallSpeed,result[1]+700*dt);
+        return {velocity:result,jump:false,technique:wall?'wallslide':null};
+      }
+      sliding=slideRequest&&(sliding||slideEdge);
+      let result=driveGround(groundFriction(velocity,dt,friction*(sliding?profile.slideFriction:1)),forward,strafe,driveYaw,sr50,dt,acceleration);
+      if(sliding&&slideEdge)result=add(result,scale(wish,profile.slideImpulse));
+      return {velocity:result,jump:false,technique:sliding?(slideEdge?'slide-start':'slide'):null};
+    }
+    coyote=0;sliding=false;
+    if(manual&&bullet){
+      buffer=0;groundSeconds=0;
+      const result=bulletVelocity(add(velocity,carrier),yaw,pitch,profile.bulletMinSpeed,profile.bulletBlend);
+      return {velocity:add(result,scale(carrier,-1)),jump:true,technique:'bullet-jump',approachSpeed:Math.hypot(velocity[0],velocity[2]),alignment:0,bonus:0,verticalBonus:0,launchSpeed:Math.hypot(...result)};
     }
     // Preserve actual approach velocity on the contact tick; do not inject a new
     // ground acceleration and friction cycle between successful airborne hops.
     buffer=0;
-    const speed=Math.hypot(velocity[0],velocity[2]),[f,s]=axes(driveYaw);
-    const wish=normalize(add(scale(f,forward),scale(s,strafe)));
+    const speed=Math.hypot(velocity[0],velocity[2]);
     const horizontal=[velocity[0],0,velocity[2]];
     const alignment=speed>0?limit(dot(scale(horizontal,1/speed),wish),0,1):0;
     const approach=groundSeconds-dt>=profile.approachSeconds;
@@ -64,7 +104,7 @@ export function createTekkshotGroundController(profile,dt) {
     const verticalBonus=Math.min(profile.launchVerticalMax,excess*profile.launchGain*.4);
     const result=speed>0?add(velocity,scale(horizontal,horizontalBonus/speed)):[...velocity];
     result[1]=jumpImpulse+verticalBonus;groundSeconds=0;
-    return {velocity:result,jump:true,approachSpeed:speed,alignment,bonus:horizontalBonus,verticalBonus};
+    return {velocity:result,jump:true,technique:grounded?null:'coyote',approachSpeed:speed,alignment,bonus:horizontalBonus,verticalBonus};
   }
   return {step,reset};
 }

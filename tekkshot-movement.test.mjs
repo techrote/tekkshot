@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createSimulation,PHYSICS_VERSION} from './simulation.mjs';
-import {TEKKSHOT_DEFAULT,TEKKSHOT_MOVEMENT_VERSION,validateTekkshotProfile} from './tekkshot-movement.mjs';
+import {TEKKSHOT_DEFAULT,TEKKSHOT_MOVEMENT_VERSION,validateTekkshotProfile,driveAir,bulletVelocity,createTekkshotGroundController} from './tekkshot-movement.mjs';
 import {yard} from './tekkshot-yard.mjs';
 
 const floor={kind:'floor',pos:[0,-10,0],size:[10000,20,10000]};
@@ -77,5 +77,57 @@ for(const hz of [66,100]){
    for(let i=0;i<hz*8;i++)sim.step({forward:1,sr50:true});
    // The low hop crosses the player's expanded box at the -1000 location.
    assert.ok(sim.state.position[2]>-920);assert.ok(horizontal(sim.state.velocity)<1);assert.equal(sim.state.invalid,false);
+ });
+}
+
+for(const hz of [66,100]){
+ test(hz+' Hz deliberate air steering assistance, exact tangent and idle controls',()=>{
+   const v=[350,20,0],wish=[.2,0,Math.sqrt(.96)],cap=30,budget=2500/hz;
+   const raw=driveAir(v,wish,1,cap,budget,0),help=driveAir(v,wish,1,cap,budget,.8);
+   assert.deepEqual(raw,v);assert.ok(horizontal(help)>350);close(help[1],20);
+   assert.deepEqual(driveAir(v,wish,0,cap,budget,.8),raw);
+   assert.deepEqual(driveAir(v,[1,0,0],1,cap,budget,.8),v);
+   assert.deepEqual(driveAir(v,[0,0,0],0,cap,budget,.8),v);
+   assert.deepEqual(driveAir(v,[0,0,1],1,cap,budget,.8),driveAir(v,[0,0,1],1,cap,budget,0));
+ });
+ test(hz+' Hz directional slide impulse once, lower friction, release and rearm',()=>{
+   const sim=approach(hz,{forward:1});sim.step({forward:1,ctrl:true});assert.equal(sim.state.tekkshotAction,'slide-start');
+   assert.ok(horizontal(sim.state.velocity)>280);
+   const first=horizontal(sim.state.velocity);for(let i=0;i<hz*.1;i++){sim.step({forward:1,ctrl:true});assert.notEqual(sim.state.tekkshotAction,'slide-start');}
+   assert.ok(horizontal(sim.state.velocity)<=first+1e-6);
+   assert.ok(horizontal(sim.state.velocity)>250);
+   sim.step({forward:1});assert.equal(sim.state.tekkshotAction,null);
+   sim.step({forward:1,ctrl:true});assert.equal(sim.state.tekkshotAction,'slide-start');
+   const side=approach(hz,{});side.step({strafe:-1,ctrl:true});assert.ok(side.state.velocity[0]<-35);
+   const idle=approach(hz,{});idle.step({ctrl:true});assert.equal(horizontal(idle.state.velocity),0);
+ });
+ test(hz+' Hz bullet direction, actual accepted vector and held rejection',()=>{
+   const sim=approach(hz,{forward:1,strafe:1,sr50:true});
+   const pre=Math.hypot(...sim.state.velocity),e=jump(sim,{ctrl:true,pitch:.7});
+   assert.equal(e.technique,'bullet-jump');close(e.launchSpeed,pre);
+   close(sim.state.velocity[0],0);close(sim.state.velocity[2],-pre*Math.cos(.7));
+   close(sim.state.velocity[1]+sim.settings.gravity/sim.settings.hz,pre*Math.sin(.7));
+   let extra=0;for(let i=0;i<hz*3;i++){sim.step({ctrl:true,jump:true,pitch:.7});extra+=sim.state.events.filter(e=>e.type==='jump').length;}
+   assert.equal(extra,0);
+   sim.step({});const e2=jump(sim,{ctrl:true,pitch:.7});assert.equal(e2.technique,'bullet-jump');assert.ok(e2.launchSpeed>=350);
+   const idle=approach(hz,{}),low=jump(idle,{ctrl:true,yaw:.4,pitch:.7});
+   close(low.launchSpeed,350);close(idle.state.velocity[0],-350*Math.sin(.4)*Math.cos(.7));close(idle.state.velocity[2],-350*Math.cos(.4)*Math.cos(.7));close(idle.state.velocity[1]+idle.settings.gravity/hz,350*Math.sin(.7));
+ });
+ test(hz+' Hz bullet vectors, exact magnitude and cancellation',()=>{
+   for(const pitch of [-.7,0,.7]){const result=bulletVelocity([400,30,0],.5,pitch,350,1);close(Math.hypot(...result),Math.hypot(400,30));close(result[1]/Math.hypot(...result),Math.sin(pitch));}
+   const zero=bulletVelocity([0,0,0],0,.7,350,0);close(Math.hypot(...zero),350);
+   const cancel=bulletVelocity([0,0,400],0,0,350,.5);close(cancel[0],0);close(cancel[1],0);close(cancel[2],-400);
+ });
+ test(hz+' Hz coyote expiry, wallslide explicit contact/input and reset',()=>{
+   function controller(){return createTekkshotGroundController(TEKKSHOT_DEFAULT,1/hz);}
+   const cfg={velocity:[0,-300,0],forward:1,strafe:0,yaw:0,pitch:0,friction:4,acceleration:10,jumpImpulse:250,airCap:30,airBudget:30};
+   const c=controller();c.step({...cfg,grounded:true,input:{},velocity:[0,0,0]});c.step({...cfg,grounded:false,input:{}});
+   assert.equal(c.step({...cfg,grounded:false,input:{jump:true}}).technique,'coyote');
+   assert.equal(c.step({...cfg,grounded:false,input:{jump:true}}).jump,false);
+   const expired=controller();expired.step({...cfg,grounded:true,input:{},velocity:[0,0,0]});for(let i=0;i<hz*.2;i++)expired.step({...cfg,grounded:false,input:{}});assert.equal(expired.step({...cfg,grounded:false,input:{jump:true}}).jump,false);
+   const w=controller();const wall={...cfg,grounded:false,contact:'WALL',normal:[0,0,1]};assert.ok(w.step({...wall,input:{ctrl:true}}).velocity[1]>-300);
+   assert.equal(w.step({...wall,input:{}}).velocity[1],-300);
+   assert.equal(w.step({...wall,contact:'AIR',input:{ctrl:true}}).velocity[1],-300);
+   assert.equal(w.step({...wall,forward:-1,input:{ctrl:true}}).velocity[1],-300);
  });
 }

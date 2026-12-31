@@ -14,7 +14,7 @@ try{
  await page.goto(origin+'/tekkshot.html?renderer=webgl');
  await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:20000});
  assert.match(await page.locator('#notice').textContent(),/Backend: webgl/i);
- const version=await page.locator('#identity').textContent();assert.match(version,/tekkshot-ground-drive-1/);
+ const version=await page.locator('#identity').textContent();assert.match(version,/tekkshot-movement-2/);
  await page.click('#keyboard');await page.keyboard.down('w');
  await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>=249);
  const normal=Number(await page.locator('#speed').textContent());
@@ -27,8 +27,12 @@ try{
  await page.keyboard.up('Space');await page.keyboard.up('Shift');await page.keyboard.up('d');await page.keyboard.up('w');await page.keyboard.press('Escape');
  const tick=await page.locator('#stats').textContent();await page.waitForTimeout(100);assert.equal(await page.locator('#stats').textContent(),tick);
  assert.equal(await page.locator('#menu').isVisible(),true);
+ await page.click('#keyboard');await page.keyboard.press('r');await page.keyboard.down('w');await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>=249);
+ await page.keyboard.down('Control');await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>260);
+ await page.keyboard.down('ArrowUp');await page.waitForTimeout(450);await page.keyboard.up('ArrowUp');await page.keyboard.press('Space');await page.waitForFunction(()=>/Bullet jump/.test(document.querySelector('#launch').textContent));
+ const bullet=await page.locator('#launch').textContent();await page.keyboard.up('Control');await page.keyboard.up('w');await page.keyboard.press('Escape');
  await page.selectOption('#profile','classic');assert.match(await page.locator('#identity').textContent(),/websurf-surf-renaissance-4/);assert.equal(Number(await page.locator('#speed').textContent()),0);
  assert.ok(await page.locator('#world canvas').count());assert.deepEqual(errors,[]);
- console.log(JSON.stringify({backend:'WebGL (forced, SwiftShader request)',normal,forty,fifty,launch,classic:true,pause:true}));
+ console.log(JSON.stringify({backend:'WebGL (forced, SwiftShader request)',normal,forty,fifty,launch,bullet,classic:true,pause:true}));
  await context.close();
 }finally{await browser?.close();server.kill();}

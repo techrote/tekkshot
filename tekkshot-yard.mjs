@@ -11,6 +11,10 @@ export const yard=Object.freeze({
     {id:'left-pillar',kind:'wall',pos:[-450,120,-1000],size:[64,240,64],color:0x9c7a58},
     {id:'right-pillar',kind:'wall',pos:[450,120,-1000],size:[64,240,64],color:0x9c7a58},
     {id:'left-low-hop',kind:'platform',pos:[-900,16,-1800],size:[300,32,120],color:0x9c966e},
-    {id:'right-deck',kind:'platform',pos:[900,24,-2400],size:[340,48,200],color:0x979da4}
+    {id:'right-deck',kind:'platform',pos:[900,24,-2400],size:[340,48,200],color:0x979da4},
+    {id:'slide-gate-left',kind:'wall',pos:[-900,80,-350],size:[28,160,420],color:0x758f95},
+    {id:'slide-gate-right',kind:'wall',pos:[-620,80,-350],size:[28,160,420],color:0x758f95},
+    {id:'coyote-deck',kind:'platform',pos:[900,24,-650],size:[300,48,260],color:0xbca46c},
+    {id:'wall-practice',kind:'wall',pos:[1150,130,-900],size:[30,260,700],color:0x978d79}
   ]
 });

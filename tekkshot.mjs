@@ -5,25 +5,26 @@ import {createWorldRenderer} from './render-world.mjs';
 import {createPresentationBuffer} from './presentation.mjs';
 
 const $=id=>document.getElementById(id);
-let world,sim,presentation,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false;
+let world,sim,presentation,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false;
 const pressed=new Set(),sensitivity=.0025;
 function numeric(id,fallback){const input=$(id),value=input.valueAsNumber;return Number.isFinite(value)?Math.max(Number(input.min),Math.min(Number(input.max),value)):fallback;}
-function selectedProfile(){return {...TEKKSHOT_DEFAULT,sr50HeadingLock:$('lock').checked,autoBhop:$('auto').checked,jumpBufferSeconds:numeric('buffer',TEKKSHOT_DEFAULT.jumpBufferSeconds),launchGain:numeric('gain',TEKKSHOT_DEFAULT.launchGain),launchHorizontalMax:numeric('horizontal',TEKKSHOT_DEFAULT.launchHorizontalMax),launchVerticalMax:numeric('vertical',TEKKSHOT_DEFAULT.launchVerticalMax)};}
+function selectedProfile(){return {...TEKKSHOT_DEFAULT,sr50HeadingLock:$('lock').checked,autoBhop:$('auto').checked,jumpBufferSeconds:numeric('buffer',TEKKSHOT_DEFAULT.jumpBufferSeconds),launchGain:numeric('gain',TEKKSHOT_DEFAULT.launchGain),launchHorizontalMax:numeric('horizontal',TEKKSHOT_DEFAULT.launchHorizontalMax),launchVerticalMax:numeric('vertical',TEKKSHOT_DEFAULT.launchVerticalMax),airAssist:numeric('airassist',TEKKSHOT_DEFAULT.airAssist),bulletMinSpeed:numeric('bulletmin',TEKKSHOT_DEFAULT.bulletMinSpeed),bulletBlend:numeric('bulletblend',TEKKSHOT_DEFAULT.bulletBlend)};}
 function newSimulation(){
   sim=createSimulation(yard,{hz:Number($('hz').value),launch:0,...($('profile').value==='tekkshot'?{tekkshotProfile:selectedProfile()}: {})});
-  presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=false;pressed.clear();
+  presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=false;pressed.clear();
   $('launch').textContent='No launch recorded';updateHUD();
 }
 function updateHUD(){
   const s=sim.state,p=sim.settings.tekkshotProfile;
   $('speed').textContent=Math.hypot(s.velocity[0],s.velocity[2]).toFixed(1);
   $('drive').textContent=s.contact+' // '+(p?(pressed.has('ShiftLeft')||pressed.has('ShiftRight')?'SR50':'SR40'):'CLASSIC');
+  if(s.tekkshotAction)$('drive').textContent+=' / '+s.tekkshotAction;
   $('stats').textContent='Tick '+s.tick+' | VY '+s.velocity[1].toFixed(1)+' | Falls '+s.falls;
   $('identity').textContent=sim.settings.physicsVersion+' / '+sim.settings.hz+' Hz';
-  for(const event of s.events)if(event.type==='jump')$('launch').textContent=event.approachSpeed===undefined?'Classic jump':'Launch '+event.approachSpeed.toFixed(1)+' +'+event.bonus.toFixed(1)+' | Y +'+event.verticalBonus.toFixed(1);
+  for(const event of s.events)if(event.type==='jump')$('launch').textContent=event.technique==='bullet-jump'?'Bullet jump '+event.launchSpeed.toFixed(1)+' u/s':event.technique==='coyote'?'Coyote jump':event.approachSpeed===undefined?'Classic jump':'Launch '+event.approachSpeed.toFixed(1)+' +'+event.bonus.toFixed(1)+' | Y +'+event.verticalBonus.toFixed(1);
 }
 function pause(){
-  playing=false;keyboardMode=false;paused=true;accumulator=0;jumpTap=false;pressed.clear();sim?.clearTekkshotInput?.();
+  playing=false;keyboardMode=false;paused=true;accumulator=0;jumpTap=slideTap=false;pressed.clear();sim?.clearTekkshotInput?.();
   document.body.classList.remove('playing');updateHUD();
   if(document.pointerLockElement)document.exitPointerLock();
 }
@@ -38,8 +39,8 @@ function begin(keyboard){
 const axis=(positive,negative)=>Number(pressed.has(positive))-Number(pressed.has(negative));
 function tick(){
   if(keyboardMode){lookYaw-=axis('ArrowRight','ArrowLeft')*2*sim.settings.dt;lookPitch=Math.max(-1.45,Math.min(1.45,lookPitch+axis('ArrowUp','ArrowDown')*1.5*sim.settings.dt));}
-  sim.step({forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight')});
-  jumpTap=false;lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;presentation.advance(sim.state);updateHUD();
+  sim.step({forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight'),ctrl:slideTap||pressed.has('ControlLeft')||pressed.has('ControlRight')});
+  jumpTap=slideTap=false;lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;presentation.advance(sim.state);updateHUD();
 }
 function frame(now){
   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
@@ -51,10 +52,11 @@ function frame(now){
 }
 document.addEventListener('keydown',e=>{
   if(!playing)return;
-  if(['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','Escape'].includes(e.code))e.preventDefault();
+  if(['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','ControlRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','Escape'].includes(e.code))e.preventDefault();
   if(e.code==='Escape'){pause();return;}
   if(e.code==='KeyR'&&!e.repeat){newSimulation();return;}
   if(e.code==='Space'&&!e.repeat)jumpTap=true;
+  if(['ControlLeft','ControlRight'].includes(e.code)&&!e.repeat)slideTap=true;
   pressed.add(e.code);
 });
 document.addEventListener('keyup',e=>pressed.delete(e.code));
@@ -74,7 +76,7 @@ try{
   $('notice').textContent='Backend: '+ready.activeBackend+' | Keyboard-only: arrows look, WASD move.';
   $('play').disabled=$('keyboard').disabled=false;
   $('play').onclick=()=>begin(false);$('keyboard').onclick=()=>begin(true);
-  for(const id of ['profile','hz','lock','auto','buffer','gain','horizontal','vertical'])$(id).onchange=()=>{newSimulation();};
+  for(const id of ['profile','hz','lock','auto','buffer','gain','horizontal','vertical','airassist','bulletmin','bulletblend'])$(id).onchange=()=>{newSimulation();};
   $('backend').onchange=async()=>{pause();$('play').disabled=$('keyboard').disabled=true;
     try{const result=await world.setBackend($('backend').value);$('notice').textContent='Backend: '+result.activeBackend;}
     finally{$('play').disabled=$('keyboard').disabled=false;}
