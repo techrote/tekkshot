@@ -7,6 +7,7 @@ import {city} from './tekkshot-city.mjs';
 import {chain,createChainProgress} from './tekkshot-chain.mjs';
 import {createMovementCombo} from './tekkshot-combo.mjs';
 import {createExhibition,exhibitionBest,recordExhibition} from './tekkshot-exhibition.mjs';
+import {COURIER_JOBS,createCourier,courierCompleted,saveCourierCompletion} from './tekkshot-courier.mjs';
 import {PASSPORT_LANDMARKS,createPassport,readPassport,savePassport} from './tekkshot-passport.mjs';
 import {createSpindleTrial,recordSpindleBest,spindleBest} from './tekkshot-challenge.mjs';
 import {createFullscreenControls} from './tekkshot-fullscreen.mjs';
@@ -21,10 +22,12 @@ document.body.dataset.map=activeMap;
 $('location').textContent=activeMap==='city'?' // PRE-ALPHA / SUMP JUNCTION':activeMap==='chain'?' // PRE-ALPHA / SPINDLE RUN':' // PRE-ALPHA / SWITCHYARD';
 $('maplink').href=activeMap==='yard'?'?map=city':'?map=yard';
 $('maplink').textContent=activeMap==='yard'?'Explore Sump Junction':'Return to Switchyard';
-$('passport-menu').hidden=activeMap!=='city';$('chainlink').hidden=activeMap==='chain';$('chainhint').hidden=$('chain-progress').hidden=$('trial-menu').hidden=activeMap!=='chain';
+$('courier-menu').hidden=activeMap!=='city';$('passport-menu').hidden=activeMap!=='city';$('chainlink').hidden=activeMap==='chain';$('chainhint').hidden=$('chain-progress').hidden=$('trial-menu').hidden=activeMap!=='chain';
 // Preserve an explicit renderer selection when changing the practice map.
 if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id of ['maplink','chainlink'])$(id).href+='&renderer=webgl';
+let courier,courierSave,interactTap=false;
 let world,sim,recording,playback,loadedRun,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false;
+for(const job of COURIER_JOBS){const opt=document.createElement('option');opt.value=job.id;opt.textContent=job.name+' • '+job.from.name+' → '+job.to.name;$('courier-job').append(opt);}
 const pressed=new Set(),sensitivity=.0025;
 let importRevision=0;
 const fields={lock:"sr50HeadingLock",auto:"autoBhop",buffer:"jumpBufferSeconds",coyote:"coyoteSeconds",crouchheight:"crouchHalfHeight",gain:"launchGain",horizontal:"launchHorizontalMax",vertical:"launchVerticalMax",airassist:"airAssist",bulletmin:"bulletMinSpeed",bulletblend:"bulletBlend",rocketimpulse:"rocketImpulse",rocketcooldown:"rocketCooldown",rocketcap:"rocketProjectionCap",wallgravity:"wallGravity",wallfall:"wallFallSpeed",glidegravity:"glideGravity",glidefall:"glideFallSpeed"};
@@ -56,18 +59,20 @@ function newSimulation(){
   recording=options.tekkshotProfile?createTekkshotRun(activeScene,options):null;sim=recording?.sim||createSimulation(activeScene,options);$('savereplay').disabled=!recording;
   $('combo-enabled').disabled=!recording;
   $('exhibition-enabled').disabled=!recording;
+  $('courier-enabled').disabled=$('courier-job').disabled=!recording||activeMap!=='city';
   $('passport-enabled').disabled=!recording||activeMap!=='city';
   $('trial-enabled').disabled=!recording||activeMap!=='chain';
   initPresentation();
 }
 function initPresentation(){
   chainProgress=activeMap==='chain'?createChainProgress():null;
+  courier=activeMap==='city'&&recording&&$('courier-enabled').checked?createCourier($('courier-job').value):null;courierSave=null;interactTap=false;
   passport=activeMap==='city'&&recording&&$('passport-enabled').checked?createPassport(readPassport(local(),recording.identity.sceneHash)):null;passportSaved=true;
   exhibition=recording&&$('exhibition-enabled').checked?createExhibition(recording.identity):null;exhibitionSave=null;
   combo=recording&&($('combo-enabled').checked||exhibition)?createMovementCombo(recording.identity.hz):null;
   trial=chainProgress&&recording&&$('trial-enabled').checked?createSpindleTrial(recording.identity):null;trialSave=null;
   presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=false;pressed.clear();
-  $('launch').textContent='No launch recorded';updateTrialRecords();updateExhibitionRecords();updatePassportRecords();updateHUD();
+  $('launch').textContent='No launch recorded';updateTrialRecords();updateExhibitionRecords();updatePassportRecords();updateCourierRecords();updateHUD();
 }
 function downloadJSON(data,name){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -109,6 +114,20 @@ function updatePassportRecords(){
   const item=document.createElement('li');item.textContent=(visited.includes(m.id)?'✓ ':'○ ')+m.name+' — '+m.hint;return item;
  }));
 }
+function updateCourierRecords(){
+ const done=recording&&activeMap==='city'?courierCompleted(local(),recording.identity.sceneHash):[];
+ $('courier-records').textContent='Completed locally: '+done.length+'/'+COURIER_JOBS.length+(done.length?' • '+COURIER_JOBS.filter(j=>done.includes(j.id)).map(j=>j.name).join(', '):'');
+}
+function updateCourierHUD(){
+ const el=$('courier-progress');el.hidden=!courier;
+ if(!courier)return;
+ const r=courier.result;
+ if(r.status==='complete'){el.textContent='Courier • '+r.message+(courierSave?' • saved locally':' • not saved');return;}
+ const [x,,z]=sim.state.position,m=r.target;
+ const distance=Math.round(Math.hypot(x-m.floor[0],z-m.floor[2]));
+ const bearing=(Math.atan2(m.floor[0]-x,-(m.floor[2]-z))*180/Math.PI+360)%360;
+ el.textContent='Courier • '+r.packageName+' • '+(r.status==='pickup'?'collect at ':'deliver to ')+m.name+' • '+distance+' u / '+Math.round(bearing)+'° N=−Z • floor '+m.floor[1]+' • '+(r.ready?'F to '+(r.status==='pickup'?'collect':'deliver'):r.message)+(r.losses?' • lost '+r.losses:'');
+}
 function updatePassportHUD(){
  const el=$('passport-progress');el.hidden=!passport;
  if(!passport){$('passport-hint').hidden=true;return;}
@@ -133,7 +152,7 @@ function updateHUD(){
   $('position').textContent='XYZ '+s.position.map(x=>x.toFixed(1)).join(', ');
   $('view').textContent='View '+[s.yaw,s.pitch].map(x=>(x*180/Math.PI).toFixed(1)).join(', ')+'°';
   if(chainProgress){const r=chainProgress.observe(s);$('chain-progress').textContent=r.interrupted?'Spindle Run interrupted • R to restart':r.completedAt!==null?'Spindle Run complete • '+r.completedAt.toFixed(2)+' s • '+(r.lower?'recovery line':'upper line'):'Decks '+r.decks.length+'/3 • '+(r.decks.at(-1)||'Run-up ahead')+(r.lower?' • lower recovery':'');}
-  updateTrialHUD();updatePassportHUD();
+  updateTrialHUD();updatePassportHUD();updateCourierHUD();
   const comboHUD=$('combo-progress');comboHUD.hidden=!combo;
   if(combo){const r=combo.result;comboHUD.textContent=(r.status==='active'?'Style '+r.points+' • '+(r.styles.join(' + ')||'build a chain')+' • '+Math.floor(r.distance)+' u':r.status==='Banked'?'Banked '+r.lastBank:r.status==='Chain lost'?'Chain lost • try again':r.status==='No award'?'Mix two styles and travel 96 u':'Style ready')+' | Best '+r.best+' • Total '+r.total;}
 
@@ -145,7 +164,7 @@ function updateHUD(){
   for(const event of s.events)if(event.type==='jump')$('launch').textContent=event.technique==='bullet-jump'?'Bullet jump '+event.launchSpeed.toFixed(1)+' u/s':event.technique==='coyote'?'Coyote jump':event.technique==='crouch-hop'?'Crouch hop':event.approachSpeed===undefined?'Classic jump':'Launch '+event.approachSpeed.toFixed(1)+' +'+event.bonus.toFixed(1)+' | Y +'+event.verticalBonus.toFixed(1);
 }
 function pause(){
-  playing=false;keyboardMode=false;paused=true;accumulator=0;jumpTap=slideTap=rocketTap=false;pressed.clear();if(recording)recording.clearInput();else if(!playback)sim?.clearTekkshotInput?.();
+  playing=false;keyboardMode=false;paused=true;accumulator=0;interactTap=false;jumpTap=slideTap=rocketTap=false;pressed.clear();if(recording)recording.clearInput();else if(!playback)sim?.clearTekkshotInput?.();
   document.body.classList.remove('playing');updateHUD();
   fullscreen.release();
   $('exit').hidden=true;
@@ -179,6 +198,8 @@ function tick(){
   }
   if(keyboardMode){lookYaw-=axis('ArrowRight','ArrowLeft')*2*sim.settings.dt;lookPitch=Math.max(-1.45,Math.min(1.45,lookPitch+axis('ArrowUp','ArrowDown')*1.5*sim.settings.dt));}
   (recording||sim).step({forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight'),ctrl:slideTap||slideCodes().some(code=>pressed.has(code)),rocket:rocketTap||pressed.has('KeyE'),glide:pressed.has('KeyQ'),crouch:pressed.has('KeyV')});
+  if(courier&&courier.result.status!=='complete'){const r=courier.observe(sim.state,interactTap);if(r.status==='complete'){courierSave=saveCourierCompletion(local(),recording.identity.sceneHash,r.id);updateCourierRecords();}}
+  interactTap=false;
   combo?.observe(sim.state);
   if(passport){const before=passport.result.visited.length,r=passport.observe(sim.state);if(r.visited.length!==before){passportSaved=savePassport(local(),recording.identity.sceneHash,r.visited);updatePassportRecords();}}
   if(exhibition&&exhibition.result.status==='running'){const r=exhibition.observe(sim.state,combo.result);if(r.status==='complete'){exhibitionSave=recordExhibition(local(),recording.identity,r);updateExhibitionRecords();}}
@@ -197,9 +218,10 @@ document.addEventListener('keydown',e=>{
   if(!playing)return;
   if(e.code==='Escape'){pause();return;}
   if(playback)return;
-  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','KeyQ','KeyE','KeyV',...slideCodes()].includes(e.code))return;
+  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','KeyQ','KeyE','KeyV','KeyF',...slideCodes()].includes(e.code))return;
   e.preventDefault();
   if(e.code==='KeyR'&&!e.repeat){newSimulation();return;}
+  if(e.code==='KeyF'&&!e.repeat&&courier)interactTap=true;
   if(e.code==='Space'&&!e.repeat)jumpTap=true;
   if(e.code==='KeyE'&&!e.repeat)rocketTap=true;
   if(slideCodes().includes(e.code)&&!e.repeat)slideTap=true;
@@ -236,6 +258,7 @@ try{
   $('loadsettings').onchange=()=>readFileInput($('loadsettings'),TEKKSHOT_SETTINGS_LIMIT,raw=>changeSettings(parseTekkshotSettings(raw)));
   $('combo-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('exhibition-enabled').onchange=()=>{if(!playing)newSimulation();};
+  $('courier-enabled').onchange=$('courier-job').onchange=()=>{if(!playing)newSimulation();};
   $('passport-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('passport-guidance').onchange=updatePassportHUD;
   $('trial-enabled').onchange=()=>{if(!playing)newSimulation();};
