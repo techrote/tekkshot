@@ -24,3 +24,5 @@
 #survey-map{position:absolute;right:12px;top:79px;width:min(280px,32vw);padding:10px;background:#11232bed;border:1px solid #425768;color:#dce8ed;pointer-events:none;font-size:13px;line-height:1.35}
 #survey-svg{display:block;width:100%;height:auto;margin:6px 0;background:#1b2931}.survey-floor{fill:#263a42}.survey-building{fill:#52636b;stroke:#7a8d95;stroke-width:4}.survey-upper{fill:none;stroke:#83c8cf;stroke-width:9;stroke-dasharray:14 8}.survey-ramps{fill:#bb975b60;stroke:#bb975b;stroke-width:5}.survey-pin{fill:#e6f2f7;stroke:#101a23;stroke-width:8}.survey-selected{fill:#ffce77;stroke:#ffce77;stroke-width:24}.survey-player{fill:#aef6c3;stroke:#102027;stroke-width:9}#survey-map-target{color:#ffd58e;margin-top:5px;font-weight:bold}
 @media(max-width:740px){#survey-map{top:auto;bottom:12px;width:min(210px,35vw);font-size:10px}#survey-map small{font-size:9px}}
+
+#landing-coach{color:#bce8ca;max-width:360px;line-height:1.35;font-size:13px;border-top:1px solid #627c8b;padding-top:4px;margin-top:4px}#landing-coach-menu{border:1px solid #425768;padding:10px;margin:12px 0}#landing-coach-menu p{margin-bottom:0}
