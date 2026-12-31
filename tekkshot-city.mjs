@@ -16,7 +16,8 @@ import {FANCOURT_CHUNK,buildFanCourt} from './tekkshot-city-fancourt.mjs';
 import {PRESSYARD_CHUNK,buildPressyard} from './tekkshot-city-pressyard.mjs';
 import {INTERLOCK_CHUNK,buildInterlock} from './tekkshot-city-interlock.mjs';
 import {EXCITER_CHUNK,buildExciterHall} from './tekkshot-city-exciter.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-exciter-v15';
+import {buildCitySignage} from './tekkshot-city-signage.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-signage-v16';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -183,6 +184,7 @@ wall('smeltery',-752,-740,78,182,-375,-148,c.brick);
 const fanCourt=buildFanCourt();objects.push(...fanCourt.objects);const fc=fanCourt.landmarks;
 const pressyard=buildPressyard();objects.push(...pressyard.objects);const py=pressyard.landmarks;
 const exciter=buildExciterHall();objects.push(...exciter.objects);const ex=exciter.landmarks;
+objects.push(...buildCitySignage(objects));
 export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
