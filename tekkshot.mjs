@@ -10,6 +10,7 @@ import {createMovementCombo} from './tekkshot-combo.mjs';
 import {createExhibition,exhibitionBest,recordExhibition} from './tekkshot-exhibition.mjs';
 import {COURIER_JOBS,createCourier,courierCompleted,saveCourierCompletion} from './tekkshot-courier.mjs';
 import {PASSPORT_LANDMARKS,createPassport,readPassport,savePassport} from './tekkshot-passport.mjs';
+import {chooseSurveyTarget,surveyGuide,mountSurveyMap} from './tekkshot-wayfinding.mjs';
 import {createSpindleTrial,recordSpindleBest,spindleBest} from './tekkshot-challenge.mjs';
 import {createFullscreenControls} from './tekkshot-fullscreen.mjs';
 import {createWorldRenderer} from './render-world.mjs';
@@ -23,6 +24,9 @@ document.body.dataset.map=activeMap;
 $('location').textContent=activeMap==='city'?' // PRE-ALPHA / SUMP JUNCTION':activeMap==='chain'?' // PRE-ALPHA / SPINDLE RUN':' // PRE-ALPHA / SWITCHYARD';
 $('maplink').href=activeMap==='yard'?'?map=city':'?map=yard';
 $('maplink').textContent=activeMap==='yard'?'Explore Sump Junction':'Return to Switchyard';
+$('survey-menu').hidden=activeMap!=='city';
+const surveyMap=activeMap==='city'?mountSurveyMap($('survey-svg'),activeScene):null;
+for(const m of PASSPORT_LANDMARKS){const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.name+' • floor '+m.floor[1];$('survey-target').append(opt);}
 $('courier-menu').hidden=activeMap!=='city';$('passport-menu').hidden=activeMap!=='city';$('chainlink').hidden=activeMap==='chain';$('chainhint').hidden=$('chain-progress').hidden=$('trial-menu').hidden=activeMap!=='chain';
 // Preserve an explicit renderer selection when changing the practice map.
 if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id of ['maplink','chainlink'])$(id).href+='&renderer=webgl';
@@ -62,6 +66,7 @@ function newSimulation(){
   $('exhibition-enabled').disabled=!recording;
   $('courier-enabled').disabled=$('courier-job').disabled=!recording||activeMap!=='city';
   $('passport-enabled').disabled=!recording||activeMap!=='city';
+  $('survey-target').disabled=$('survey-map-enabled').disabled=!recording||activeMap!=='city';
   $('trial-enabled').disabled=!recording||activeMap!=='chain';
   initPresentation();
 }
@@ -144,6 +149,16 @@ function updatePassportHUD(){
   hint.textContent='Nearest unvisited: '+nearest.m.name+' • '+dir+' '+Math.round(Math.hypot(nearest.dx,nearest.dz))+' u';
  }
 }
+function updateSurveyHUD(){
+ const map=$('survey-map'),guide=$('survey-guide');
+ const active=Boolean(surveyMap&&recording);
+ map.hidden=!active||!$('survey-map-enabled').checked;
+ const target=active?chooseSurveyTarget(sim.state,{manual:$('survey-target').value,courierTarget:courier?.result.target,visited:passport?.result.visited,passportGuidance:$('passport-guidance').checked}):null;
+ const info=target?surveyGuide(sim.state,target.marker):null;
+ guide.hidden=!info;
+ if(info)guide.textContent=target.reason+' • '+target.marker.name+' | '+info.turn+' • '+Math.round(info.distance)+' u '+info.bearing+' | '+info.level+(info.atFloor?' • grounded at target':'');
+ if(!map.hidden){surveyMap.update(sim.state,target?.marker);$('survey-map-target').textContent=target?target.marker.name+' • floor '+target.marker.floor[1]:'No marked destination';}
+}
 function updateHUD(){
   const s=sim.state,p=sim.settings.tekkshotProfile;
   $('speed').textContent=Math.hypot(s.velocity[0],s.velocity[2]).toFixed(1);
@@ -154,7 +169,7 @@ function updateHUD(){
   $('position').textContent='XYZ '+s.position.map(x=>x.toFixed(1)).join(', ');
   $('view').textContent='View '+[s.yaw,s.pitch].map(x=>(x*180/Math.PI).toFixed(1)).join(', ')+'°';
   if(chainProgress){const r=chainProgress.observe(s);$('chain-progress').textContent=r.interrupted?'Spindle Run interrupted • R to restart':r.completedAt!==null?'Spindle Run complete • '+r.completedAt.toFixed(2)+' s • '+(r.lower?'recovery line':'upper line'):'Decks '+r.decks.length+'/3 • '+(r.decks.at(-1)||'Run-up ahead')+(r.lower?' • lower recovery':'');}
-  updateTrialHUD();updatePassportHUD();updateCourierHUD();
+  updateTrialHUD();updatePassportHUD();updateCourierHUD();updateSurveyHUD();
   const comboHUD=$('combo-progress');comboHUD.hidden=!combo;
   if(combo){const r=combo.result;comboHUD.textContent=(r.status==='active'?'Style '+r.points+' • '+(r.styles.join(' + ')||'build a chain')+' • '+Math.floor(r.distance)+' u':r.status==='Banked'?'Banked '+r.lastBank:r.status==='Chain lost'?'Chain lost • try again':r.status==='No award'?'Mix two styles and travel 96 u':'Style ready')+' | Best '+r.best+' • Total '+r.total;}
 
@@ -266,7 +281,8 @@ try{
   $('exhibition-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('courier-enabled').onchange=$('courier-job').onchange=()=>{if(!playing)newSimulation();};
   $('passport-enabled').onchange=()=>{if(!playing)newSimulation();};
-  $('passport-guidance').onchange=updatePassportHUD;
+  $('passport-guidance').onchange=()=>{updatePassportHUD();updateSurveyHUD();};
+  $('survey-target').onchange=$('survey-map-enabled').onchange=updateSurveyHUD;
   $('trial-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('profile').onchange=()=>{
    const mode=$('profile').value;
