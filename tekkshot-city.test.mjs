@@ -9,6 +9,7 @@ import {RAIL_CHUNKS,buildRailCourt,buildRailChunk} from './tekkshot-city-rail.mj
 import {DUCT_CHUNKS,buildDuctway,buildDuctChunk} from './tekkshot-city-duct.mjs';
 import {SETTLER_CHUNK,buildSettlers} from './tekkshot-city-settlers.mjs';
 import {TRANSFER_CHUNK,buildTransfer} from './tekkshot-city-drydock.mjs';
+import {KILN_CHUNK,buildKiln} from './tekkshot-city-kiln.mjs';
 const horizontal=v=>Math.hypot(v[0],v[2]);
 
 test('shared collision scene owns every structural descriptor and decorative parts stay explicitly visual-only',()=>{
@@ -21,7 +22,7 @@ test('shared collision scene owns every structural descriptor and decorative par
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
  assert.equal(world.triangles,46);
- assert.ok(world.records.length<=190,'detail kit must not inflate broadphase');
+ assert.ok(world.records.length<=201,'detail kit must not inflate broadphase');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });
@@ -203,7 +204,7 @@ for(const hz of [66,100]){
 
 test('Settlers local source portable; rejects blocked cross aisles',()=>{
  const spec=JSON.parse(JSON.stringify(SETTLER_CHUNK)),source=buildSettlers();
- assert.equal(cityChunks.at(-2),SETTLER_CHUNK);assert.deepEqual(buildSettlers(spec),source);
+ assert.equal(cityChunks.at(-3),SETTLER_CHUNK);assert.deepEqual(buildSettlers(spec),source);
  const moved=buildSettlers({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);
  spec.vats[1][0]=245;assert.throws(()=>buildSettlers(spec),/clearance/);
@@ -223,7 +224,7 @@ for(const hz of [66,100]){
 
 test('Transfer gallery editable source translates deck, ramps and split consistently',()=>{
  const spec=JSON.parse(JSON.stringify(TRANSFER_CHUNK)),source=buildTransfer();
- assert.equal(cityChunks.at(-1),TRANSFER_CHUNK);assert.deepEqual(buildTransfer(spec),source);
+ assert.equal(cityChunks.at(-2),TRANSFER_CHUNK);assert.deepEqual(buildTransfer(spec),source);
  const moved=buildTransfer({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+50,p[1]+3,p[2]-70])));}
  assert.throws(()=>buildTransfer({...spec,deckY:90}),/envelope/);
@@ -244,3 +245,42 @@ for(const hz of [66,100]){
   const c=witness(hz,cityWaypoints.transferBlocked,scene,1);clean(c);assert.equal(c.legs.at(-1).reached,true,JSON.stringify(c));
  });
 }
+
+test('Kiln local descriptor is portable and rejects malformed dimensions',()=>{
+ const spec=JSON.parse(JSON.stringify(KILN_CHUNK)),source=buildKiln();assert.equal(cityChunks.at(-1),KILN_CHUNK);assert.deepEqual(buildKiln(spec),source);
+ const moved=buildKiln({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
+ for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);
+ assert.throws(()=>buildKiln({...spec,shaftHeight:12}),/envelope/);
+});
+for(const hz of [66,100]){
+ for(const route of ['kilnRound','kilnApron'])test(hz+' Hz '+route+' joins ring through actual grade-level lanes',()=>{
+  const r=witness(hz,cityWaypoints[route],city,1);clean(r);console.log(JSON.stringify({hz,route,maxY:r.maxY,peak:r.peak,legs:r.legs}));
+  assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));assert.ok(r.maxY<17);
+ });
+ test(hz+' Hz sealed kiln rejects straight line; removing it opens the same physical path',()=>{
+  const r=witness(hz,cityWaypoints.kilnBlocked,city,1);clean(r);assert.equal(r.legs.at(-1).reached,false,JSON.stringify(r));
+  const scene={...city,objects:city.objects.filter(o=>!o.id.startsWith('kiln-court-'))};
+  const c=witness(hz,cityWaypoints.kilnBlocked,scene,1);clean(c);assert.equal(c.legs.at(-1).reached,true,JSON.stringify(c));
+ });
+}
+
+for(const hz of [66,100])test(hz+' Hz kiln tangents sustain continuous forward movement without braking or scripted forces',()=>{
+ const sim=createSimulation(city,{hz,tekkshotProfile:TEKKSHOT_DEFAULT}),legs=[];
+ let min=Infinity,peak=0,maxY=-Infinity,budget=0;
+ for(const [j,[x,z]] of cityWaypoints.kilnFlow.slice(1).entries()){
+  let n=0;
+  for(;n<12*hz;n++){
+   const [px,,pz]=sim.state.position,dx=x-px,dz=z-pz;
+   if(Math.hypot(dx,dz)<30)break;
+   sim.step({forward:1,yaw:Math.atan2(-dx,-dz)});
+   const speed=horizontal(sim.state.velocity);
+   if(j>=2&&j<=10){min=Math.min(min,speed);peak=Math.max(peak,speed);}
+   maxY=Math.max(maxY,sim.state.position[1]);budget+=sim.state.metrics.budgetHits;
+  }
+  assert.ok(n<12*hz,'continuous kiln leg '+j+' failed');
+  legs.push({n,pos:sim.state.position.map(v=>+v.toFixed(2)),speed:+horizontal(sim.state.velocity).toFixed(2)});
+ }
+ assert.ok(min>=249&&peak>=275,JSON.stringify({min,peak,legs}));assert.ok(maxY<17);
+ clean({falls:sim.state.falls,invalid:sim.state.invalid,teleports:sim.state.teleports,contactBudget:budget});
+ console.log(JSON.stringify({hz,route:'kilnFlow',min,peak,maxY,legs}));
+});
