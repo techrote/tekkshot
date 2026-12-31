@@ -10,7 +10,7 @@ try{
  browser=await chromium.launch({headless:true,executablePath:process.env.TEKKSHOT_BROWSER||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const context=await browser.newContext({viewport:{width:1280,height:720}}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
- await page.goto(origin+'/tekkshot.html?map=city&renderer=webgl');
+ await page.goto(origin+'/tekkshot.html?flight=legacy&map=city&renderer=webgl');
  await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:30000});
  await page.selectOption('#profile','tekkshot');
  assert.equal(await page.locator('#survey-map').isVisible(),false);

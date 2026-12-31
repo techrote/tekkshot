@@ -22,7 +22,7 @@ try{
   }
   return r.continue();
  });
- await page.goto(origin+'/tekkshot.html?map=city&renderer=webgl');
+ await page.goto(origin+'/tekkshot.html?flight=legacy&map=city&renderer=webgl');
  await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:20000});
  assert.match(await page.locator('#notice').textContent(),/Backend: webgl/i);
  if(!fixture)assert.equal(await page.locator('body').getAttribute('data-map'),'city');

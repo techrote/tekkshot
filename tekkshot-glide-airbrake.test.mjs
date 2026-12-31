@@ -2,7 +2,8 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {TEKKSHOT_DEFAULT,validateTekkshotProfile,createTekkshotGroundController} from './tekkshot-movement.mjs';
 import {createTekkshotRun,prepareTekkshotPlayback} from './tekkshot-replay.mjs';
 import {settingsForProfile,parseTekkshotSettings,saveTekkshotSettings,loadTekkshotSettings} from './tekkshot-profiles.mjs';
-import {createMovementCombo} from './tekkshot-combo.mjs';import {createFlightFeedback} from './tekkshot-flight-hud.mjs';import {yard} from './tekkshot-yard.mjs';
+import {createMovementCombo} from './tekkshot-combo.mjs';import {createFlightFeedback} from './tekkshot-flight-hud.mjs';import * as yardScenes from './tekkshot-yard.mjs';
+const yard=yardScenes.legacyYard??yardScenes.yard;
 const enabled={...TEKKSHOT_DEFAULT,glideAirbrake:true};
 // Independently captured from unchanged exact parent 4f7e534, ordinary yard input.
 const baseline={66:{identity:'tekkshot1-41cf92aebf53bd4a',final:'98723b92663c4306',checks:['e2134727ab2717c3','3e28288041fef584','8972524093796bcc','b8bbd4b22f2d9456']},100:{identity:'tekkshot1-4363f17d5fb683d9',final:'2f4cff03987ce1a7',checks:['eae471600da3a804','b6b9b3abecd8296f','c1ab27bd3ba940c1','ec0ca2feccbc79ca']}};

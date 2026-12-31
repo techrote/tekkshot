@@ -7,7 +7,7 @@ try{
  browser=await chromium.launch({headless:true,executablePath:process.env.TEKKSHOT_BROWSER||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const context=await browser.newContext({viewport:{width:1280,height:800},acceptDownloads:true}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
- await page.goto(origin+'/tekkshot.html?map=yard&renderer=webgl');await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:30000});
+ await page.goto(origin+'/tekkshot.html?flight=legacy&map=yard&renderer=webgl');await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:30000});
  assert.match(await page.locator('#notice').textContent(),/Backend: webgl/i);assert.equal(await page.locator('#glidebrake').isChecked(),false);
  const hz=Number(process.env.TEKKSHOT_WITNESS_HZ||66);await page.locator('#hz').selectOption(String(hz));await page.locator('#glidebrake').check();assert.equal(await page.locator('#profile').inputValue(),'custom');
  assert.match(await page.locator('#notice').textContent(),/Movement settings saved locally/);

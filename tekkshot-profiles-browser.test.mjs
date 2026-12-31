@@ -16,7 +16,7 @@ try{
  browser=await chromium.launch({headless:true,executablePath:process.env.TEKKSHOT_BROWSER||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const context=await browser.newContext({viewport:{width:960,height:640},acceptDownloads:true}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
- async function open(map='yard'){await page.goto(origin+'/tekkshot.html?renderer=webgl&map='+map);await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:20000});}
+ async function open(map='yard'){await page.goto(origin+'/tekkshot.html?flight=legacy&renderer=webgl&map='+map);await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:20000});}
  const value=id=>page.locator('#'+id).inputValue();
  const notice=regex=>page.waitForFunction(pattern=>new RegExp(pattern).test(document.querySelector('#notice').textContent),regex);
  await open();assert.equal(await value('profile'),'tekkshot');

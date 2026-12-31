@@ -1,5 +1,8 @@
 /** First editable movement witness: a flat ground-drive yard, not a city district. */
-export const yard=Object.freeze({
+import {buildSwitchyardPlayground} from './tekkshot-yard-playground.mjs';
+
+// Historical scene identity remains available to old replay verification.
+export const legacyYard=Object.freeze({
   name:'Switchyard // movement calibration',mode:'lab',spawn:[0,16.01,300],yaw:0,launch:0,killY:-150,
   objects:[
     {id:'yard-floor',kind:'floor',pos:[0,-16,0],size:[5200,32,7600],color:0x778ca0},
@@ -33,3 +36,6 @@ export const yard=Object.freeze({
     {id:'wall-practice',kind:'wall',pos:[1150,160,-715],size:[30,320,1090],color:0x978d79}
   ]
 });
+
+const playground=buildSwitchyardPlayground();
+export const yard=Object.freeze({...legacyYard,objects:[...legacyYard.objects,...playground.objects],launchPads:playground.launchPads});

@@ -5,7 +5,8 @@ import {TEKKSHOT_DEFAULT,validateTekkshotProfile,createTekkshotGroundController}
 import {settingsForProfile,parseTekkshotSettings,saveTekkshotSettings,loadTekkshotSettings} from './tekkshot-profiles.mjs';
 import {createTekkshotRun,tekkshotIdentity,prepareTekkshotPlayback} from './tekkshot-replay.mjs';
 import {createFlightFeedback} from './tekkshot-flight-hud.mjs';
-import {yard} from './tekkshot-yard.mjs';
+import * as yardScenes from './tekkshot-yard.mjs';
+const yard=yardScenes.legacyYard??yardScenes.yard;
 const enabled={...TEKKSHOT_DEFAULT,rocketHeldPulse:true};
 // Independently captured from exact unchanged parent dc83946 on this same
 // authored yard, ordinary input from spawn (not injected state).

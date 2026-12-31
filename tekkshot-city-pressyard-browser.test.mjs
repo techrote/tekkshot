@@ -12,7 +12,7 @@ try{
  const context=await browser.newContext({viewport:{width:960,height:540}}),page=await context.newPage(),errors=[],screens=[];
  page.on('pageerror',e=>errors.push(e.message));
  await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
- await page.goto(origin+'/tekkshot.html?map=city&renderer=webgl');
+ await page.goto(origin+'/tekkshot.html?flight=legacy&map=city&renderer=webgl');
  await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:30000});
  assert.match(await page.locator('#notice').textContent(),/Backend: webgl/i);
  assert.equal(await page.locator('body').getAttribute('data-map'),'city');

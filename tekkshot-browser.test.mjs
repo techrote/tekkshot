@@ -11,7 +11,7 @@ try{
  const context=await browser.newContext({viewport:{width:960,height:640}}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
- await page.goto(origin+'/tekkshot.html?renderer=webgl');
+ await page.goto(origin+'/tekkshot.html?flight=legacy&renderer=webgl');
  await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:20000});
  assert.match(await page.locator('#notice').textContent(),/Backend: webgl/i);
  const version=await page.locator('#identity').textContent();assert.match(version,/tekkshot-movement-6/);

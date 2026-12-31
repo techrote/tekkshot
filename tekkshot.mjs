@@ -2,7 +2,10 @@ import {createSimulation} from './simulation.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
 import {createTekkshotRun,prepareTekkshotPlayback,TEKKSHOT_REPLAY_LIMITS} from './tekkshot-replay.mjs';
 import {TEKKSHOT_PRESETS,TEKKSHOT_SETTINGS_LIMIT,settingsForProfile,parseTekkshotSettings,loadTekkshotSettings,saveTekkshotSettings} from './tekkshot-profiles.mjs';
-import {yard} from './tekkshot-yard.mjs';
+import * as yardScenes from './tekkshot-yard.mjs';
+import {TEKKSHOT_FLIGHT_DEFAULT,nearbyLaunchPad} from './tekkshot-flight-systems.mjs';
+const {yard}=yardScenes,legacyYard=yardScenes.legacyYard??yard;
+const flightDefault=new URLSearchParams(location.search).get("flight")==="legacy"?false:TEKKSHOT_FLIGHT_DEFAULT;
 import {city} from './tekkshot-city.mjs';
 import {chain,createChainProgress} from './tekkshot-chain.mjs';
 import {createFlightFeedback} from './tekkshot-flight-hud.mjs';
@@ -33,10 +36,15 @@ for(const m of PASSPORT_LANDMARKS){const opt=document.createElement('option');op
 $('courier-menu').hidden=activeMap!=='city';$('passport-menu').hidden=activeMap!=='city';$('chainlink').hidden=activeMap==='chain';$('chainhint').hidden=$('chain-progress').hidden=$('trial-menu').hidden=activeMap!=='chain';
 // Preserve an explicit renderer selection when changing the practice map.
 if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id of ['maplink','chainlink'])$(id).href+='&renderer=webgl';
+if(flightDefault===false)for(const id of ['maplink','chainlink'])$(id).href+='&flight=legacy';
 let courier,courierSave,interactTap=false,flightFeedback,landingCoach;
-let world,sim,recording,playback,loadedRun,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false,ctrlModifier=false;
+let world,sim,recording,playback,loadedRun,loadedScene,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false,ctrlModifier=false;
 for(const job of COURIER_JOBS){const opt=document.createElement('option');opt.value=job.id;opt.textContent=job.name+' • '+job.from.name+' → '+job.to.name;$('courier-job').append(opt);}
-const pressed=new Set();
+const pressed=new Set(),pressedMouse=new Set();
+const flightFields={jetforwardseconds:"forwardSeconds",jetverticalseconds:"verticalSeconds",jetforwardramp:"forwardRamp",jetverticalramp:"verticalRamp",bulletmultiplier:"bulletMultiplier",parachutefall:"glideFallSpeed"};
+const modern=()=>!!sim?.settings.tekkshotProfile?.flightSuite;
+const shiftDown=()=>pressed.has("ShiftLeft")||pressed.has("ShiftRight");
+const sr50Down=()=>modern()?pressedMouse.has(2)||pressed.has("KeyZ"):shiftDown();
 let lookControls=DEFAULT_LOOK;
 let importRevision=0;
 const fields={lock:"sr50HeadingLock",auto:"autoBhop",buffer:"jumpBufferSeconds",coyote:"coyoteSeconds",crouchheight:"crouchHalfHeight",gain:"launchGain",horizontal:"launchHorizontalMax",vertical:"launchVerticalMax",airassist:"airAssist",bulletmin:"bulletMinSpeed",bulletblend:"bulletBlend",rocketimpulse:"rocketImpulse",rocketheld:"rocketHeldPulse",rocketcooldown:"rocketCooldown",rocketcap:"rocketProjectionCap",wallgravity:"wallGravity",wallfall:"wallFallSpeed",glidegravity:"glideGravity",glidefall:"glideFallSpeed",glidebrake:"glideAirbrake"};
@@ -63,12 +71,17 @@ function updateLookControls(){
 function selectedProfile(){
  const p={...TEKKSHOT_DEFAULT,...(settings?.profile||{})};
  for(const [id,name] of Object.entries(fields)){const el=$(id);p[name]=el.type==='checkbox'?el.checked:numeric(id,p[name]);}
+ p.flightSuite=$('flight-enabled').checked?Object.fromEntries(Object.entries(flightFields).map(([id,name])=>[name,numeric(id,TEKKSHOT_FLIGHT_DEFAULT[name])])):false;
  return p;
 }
 function showSettings(value){
  settings=value;$('profile').value=value.mode;$('hz').value=String(value.hz);
  const p=value.profile||TEKKSHOT_DEFAULT;
  for(const [id,name] of Object.entries(fields)){const el=$(id);if(el.type==='checkbox')el.checked=p[name];else el.value=String(p[name]);el.disabled=value.mode==='classic';}
+ const enabled=(p.flightSuite??flightDefault)!==false, f=p.flightSuite||TEKKSHOT_FLIGHT_DEFAULT;
+ $('flight-enabled').checked=enabled;$('flight-enabled').disabled=value.mode==='classic';
+ for(const [id,name] of Object.entries(flightFields)){const el=$(id);el.value=String(f[name]);el.disabled=value.mode==='classic'||!enabled;}
+ for(const id of ['rocketimpulse','rocketheld','rocketcooldown','rocketcap','lock','glidegravity','glidefall'])$(id).disabled=value.mode==='classic'||enabled;
 }
 function changeSettings(value){
  if(playing)pause();
@@ -78,8 +91,9 @@ function changeSettings(value){
  $('notice').textContent=stored?'Movement settings saved locally. New run started.':'Movement settings applied; local storage unavailable.';
 }
 function newSimulation(){
-  ++importRevision;playback=null;
-  const options={hz:settings.hz,launch:0,...(settings.profile?{tekkshotProfile:{...settings.profile,unifiedStance:true}}: {})};
+  ++importRevision;if(playback&&loadedScene!==activeScene)world.load(activeScene,{name:activeScene.name,mode:"lab",theme:0});playback=null;
+  const options={hz:settings.hz,launch:0,...(settings.profile?{tekkshotProfile:{...settings.profile,unifiedStance:true,flightSuite:settings.profile.flightSuite??flightDefault}}: {})};
+  if(options.tekkshotProfile?.flightSuite===false)delete options.tekkshotProfile.flightSuite;
   recording=options.tekkshotProfile?createTekkshotRun(activeScene,options):null;sim=recording?.sim||createSimulation(activeScene,options);$('savereplay').disabled=!recording;
   $('combo-enabled').disabled=$('landing-coach-enabled').disabled=!recording;
   $('exhibition-enabled').disabled=!recording;
@@ -98,7 +112,7 @@ function initPresentation(){
   exhibition=recording&&$('exhibition-enabled').checked?createExhibition(recording.identity):null;exhibitionSave=null;
   combo=recording&&($('combo-enabled').checked||exhibition)?createMovementCombo(recording.identity.hz):null;
   trial=chainProgress&&recording&&$('trial-enabled').checked?createSpindleTrial(recording.identity):null;trialSave=null;
-  presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=ctrlModifier=false;pressed.clear();
+  presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=ctrlModifier=false;pressed.clear();pressedMouse.clear();
   $('launch').textContent='No launch recorded';updateTrialRecords();updateExhibitionRecords();updatePassportRecords();updateCourierRecords();updateHUD();
 }
 function downloadJSON(data,name){
@@ -117,7 +131,7 @@ async function readFileInput(input,limit,apply){
 function beginReplay(){
  if(!loadedRun||playing)return;
  try{
-  playback=loadedRun;playback.reset();recording=null;sim=playback.sim;
+  playback=loadedRun;world.load(loadedScene,{name:loadedScene.name,mode:"lab",theme:0});playback.reset();recording=null;sim=playback.sim;
   $('savereplay').disabled=true;initPresentation();
   playing=true;keyboardMode=true;paused=false;document.body.classList.add('playing');$('exit').hidden=false;$('capturestatus').textContent='Local verified replay • Esc to stop';
  }catch(e){$('notice').textContent=e.message;}
@@ -184,7 +198,7 @@ function updateSurveyHUD(){
 function updateHUD(){
   const s=sim.state,p=sim.settings.tekkshotProfile;
   $('speed').textContent=Math.hypot(s.velocity[0],s.velocity[2]).toFixed(1);
-  $('drive').textContent=s.contact+' // '+(p?(pressed.has('ShiftLeft')||pressed.has('ShiftRight')?'SR50':'SR40'):'CLASSIC');
+  $('drive').textContent=s.contact+' // '+(p?(sr50Down()?'SR50':'SR40'):'CLASSIC');
   if(s.tekkshotCrouched)$('drive').textContent+=' / '+(s.tekkshotStandBlocked?'CROUCHED (ceiling)':'CROUCHED');
   if(s.tekkshotAction)$('drive').textContent+=' / '+s.tekkshotAction;
   if(s.tekkshotWall)$('drive').textContent+=' @ '+s.tekkshotWall.id+' / n '+s.tekkshotWall.normal.map(x=>x.toFixed(1)).join(',');
@@ -199,15 +213,17 @@ function updateHUD(){
   if(exhibition){const r=exhibition.result;exhibitionHUD.textContent=r.status==='complete'?'Exhibition complete • '+r.points+' pts • '+({saved:'new local best',retained:'best retained',unavailable:'not saved',invalid:'not saved'}[exhibitionSave]||'complete'):r.status==='interrupted'?'Exhibition interrupted • R to retry':'Exhibition '+r.stage+'/3 • '+r.points+' pts • '+r.next;}
   const coach=$('landing-coach');coach.hidden=!landingCoach||!$('landing-coach-enabled').checked;
   if(!coach.hidden)coach.textContent=landingCoachText(landingCoach.result);
-  const flight=$('flight-feedback');flight.hidden=!flightFeedback;
-  if(flightFeedback){const f=flightFeedback.feedback(s);flight.textContent='E: '+f.rocket+' | Q: '+f.glide;}
+  const flight=$('flight-feedback');flight.hidden=!flightFeedback&&!s.tekkshotFlight;
+  if(s.tekkshotFlight){const f=s.tekkshotFlight,pad=nearbyLaunchPad((playback?loadedScene:activeScene).launchPads||[],s.position);flight.textContent='Shift jet '+f.forwardLeft.toFixed(1)+'s | Space jet '+f.verticalLeft.toFixed(1)+'s | M3/M4/Q chute ∞'+(pad?' | E: Launch '+pad.id:'');}
+  else if(flightFeedback){const f=flightFeedback.feedback(s);flight.textContent='E: '+f.rocket+' | Q: '+f.glide;}
   $('stats').textContent='Tick '+s.tick+' | VY '+s.velocity[1].toFixed(1)+' | Falls '+s.falls;
   $('identity').textContent=sim.settings.physicsVersion+' / '+sim.settings.hz+' Hz'+(recording?' / '+recording.identity.key:playback?' / '+playback.identity.key+' / REPLAY '+playback.ticks+'/'+playback.total:'');
+  for(const event of s.events)if(event.type==='launch-pad')$('launch').textContent='Launch pad '+event.id;
   for(const event of s.events)if(event.type==='rocket')$('launch').textContent='Rocket +'+event.thrust.toFixed(1)+' u/s';
   for(const event of s.events)if(event.type==='jump')$('launch').textContent=event.technique==='bullet-jump'?'Bullet jump '+event.launchSpeed.toFixed(1)+' u/s':event.technique==='coyote'?'Coyote jump':event.technique==='crouch-hop'?'Crouch hop':event.approachSpeed===undefined?'Classic jump':'Launch '+event.approachSpeed.toFixed(1)+' +'+event.bonus.toFixed(1)+' | Y +'+event.verticalBonus.toFixed(1);
 }
 function pause(){
-  playing=false;keyboardMode=false;paused=true;accumulator=0;interactTap=false;jumpTap=slideTap=rocketTap=ctrlModifier=false;pressed.clear();if(recording)recording.clearInput();else if(!playback)sim?.clearTekkshotInput?.();
+  playing=false;keyboardMode=false;paused=true;accumulator=0;interactTap=false;jumpTap=slideTap=rocketTap=ctrlModifier=false;pressed.clear();pressedMouse.clear();if(recording)recording.clearInput();else if(!playback)sim?.clearTekkshotInput?.();
   flightFeedback?.release();
   document.body.classList.remove('playing');updateHUD();
   fullscreen.release();
@@ -242,7 +258,7 @@ function tick(){
   }
   if(keyboardMode){[lookYaw,lookPitch]=keyboardLook(lookYaw,lookPitch,axis('ArrowRight','ArrowLeft'),axis('ArrowUp','ArrowDown'),sim.settings.dt,lookControls);}
   const stance=slideTap||stanceDown();
-  const input={forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight'),ctrl:stance,rocket:rocketTap||pressed.has('KeyE'),glide:pressed.has('KeyQ'),crouch:stance};
+  const input={forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:sr50Down(),ctrl:stance,rocket:!modern()&&(rocketTap||pressed.has('KeyE')),forwardJet:modern()&&shiftDown(),interact:modern()&&(rocketTap||pressed.has('KeyE')),glide:pressed.has('KeyQ')||(modern()&&(pressedMouse.has(1)||pressedMouse.has(3))),crouch:stance};
   (recording||sim).step(input);flightFeedback?.observe(sim.state,input);landingCoach?.observe(sim.state);
   if(courier&&courier.result.status!=='complete'){const r=courier.observe(sim.state,interactTap);if(r.status==='complete'){courierSave=r.express?recordCourierExpress(local(),recording.identity,r):saveCourierCompletion(local(),recording.identity.sceneHash,r.id);updateCourierRecords();}}
   interactTap=false;
@@ -268,7 +284,7 @@ document.addEventListener('keydown',e=>{
    e.preventDefault();if(!e.repeat)showHudMode(toggleHudMode(document.body.dataset.hud),true);return;
   }
   if(playback)return;
-  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','KeyQ','KeyE','KeyV','KeyF',...slideCodes()].includes(e.code))return;
+  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','KeyQ','KeyE','KeyV','KeyF','KeyZ',...slideCodes()].includes(e.code))return;
   e.preventDefault();
   const previousCtrl=ctrlModifier;ctrlModifier=e.ctrlKey;
   if(ctrlModifier&&!previousCtrl)slideTap=true;
@@ -280,6 +296,11 @@ document.addEventListener('keydown',e=>{
   pressed.add(e.code);
 });
 document.addEventListener('keyup',e=>{pressed.delete(e.code);ctrlModifier=e.ctrlKey;});
+const mouseGame=()=>playing&&!playback&&modern()&&(keyboardMode||document.pointerLockElement===world.canvas);
+document.addEventListener('mousedown',e=>{if(mouseGame()&&[1,2,3].includes(e.button)){e.preventDefault();pressedMouse.add(e.button);}});
+document.addEventListener('mouseup',e=>{pressedMouse.delete(e.button);});
+document.addEventListener('contextmenu',e=>{if(mouseGame())e.preventDefault();});
+document.addEventListener('auxclick',e=>{if(mouseGame()&&[1,2,3].includes(e.button))e.preventDefault();});
 document.addEventListener('mousemove',e=>{if(playing&&!playback&&document.pointerLockElement===world.canvas){[lookYaw,lookPitch]=mouseLook(lookYaw,lookPitch,e.movementX,e.movementY,lookControls);}});
 document.addEventListener('pointerlockchange',()=>{if(playing&&!keyboardMode&&document.pointerLockElement!==world.canvas)pause();});
 document.addEventListener('pointerlockerror',()=>{pause();$('notice').textContent='Mouse capture unavailable; keyboard-only entry remains available.';});
@@ -300,13 +321,14 @@ try{
   $('loadreplay').disabled=$('savesettings').disabled=$('loadsettings').disabled=false;
   $('savereplay').onclick=()=>{try{const data=recording.exportReplay();downloadJSON(data,'tekkshot-'+data.identity.key+'-run.json');$('notice').textContent='Exported '+data.ticks+' recorded ticks (Tekkshot only).';}catch(e){$('notice').textContent=e.message;}};
   $('loadreplay').onchange=()=>readFileInput($('loadreplay'),TEKKSHOT_REPLAY_LIMITS.bytes,raw=>{
-   const candidate=prepareTekkshotPlayback(raw,activeScene);
+   let candidate,scene=activeScene;try{candidate=prepareTekkshotPlayback(raw,scene);}catch(e){if(activeMap!=='yard'||legacyYard===yard)throw e;scene=legacyYard;candidate=prepareTekkshotPlayback(raw,scene);}
+   loadedScene=scene;
    loadedRun=candidate;$('playreplay').disabled=false;
    $('replayinfo').textContent='Verified '+candidate.total+' ticks at '+candidate.identity.hz+' Hz • '+candidate.identity.key;
    $('notice').textContent='Local run verified. Watch it without replacing your saved movement settings.';
   });
   $('playreplay').onclick=beginReplay;
-  $('savesettings').onclick=()=>downloadJSON(settings,'tekkshot-movement-settings.json');
+  $('savesettings').onclick=()=>downloadJSON(settings.profile&&settings.profile.flightSuite===undefined&&flightDefault?settingsForProfile(settings.hz,selectedProfile(),'custom'):settings,'tekkshot-movement-settings.json');
   $('loadsettings').onchange=()=>readFileInput($('loadsettings'),TEKKSHOT_SETTINGS_LIMIT,raw=>changeSettings(parseTekkshotSettings(raw)));
   $('combo-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('landing-coach-enabled').onchange=updateHUD;
@@ -325,7 +347,7 @@ try{
    changeSettings(settingsForProfile(settings.hz,p,mode));
   };
   $('hz').onchange=()=>changeSettings(settingsForProfile(Number($('hz').value),settings.profile,settings.mode));
-  for(const id of Object.keys(fields))$(id).onchange=()=>changeSettings(settingsForProfile(settings.hz,selectedProfile(),'custom'));
+  for(const id of [...Object.keys(fields),...Object.keys(flightFields),'flight-enabled'])$(id).onchange=()=>changeSettings(settingsForProfile(settings.hz,selectedProfile(),'custom'));
   $('backend').onchange=async()=>{pause();$('play').disabled=$('keyboard').disabled=true;
     try{const result=await world.setBackend($('backend').value);$('notice').textContent='Backend: '+result.activeBackend;}
     finally{$('play').disabled=$('keyboard').disabled=false;}

@@ -11,7 +11,7 @@ try{
  browser=await chromium.launch({headless:true,executablePath:process.env.TEKKSHOT_BROWSER||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
- await page.goto(origin+'/tekkshot.html?map=city&renderer=webgl');await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:30000});
+ await page.goto(origin+'/tekkshot.html?flight=legacy&map=city&renderer=webgl');await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:30000});
  assert.equal(await page.inputValue('#hud-mode'),'compact');
  // Multiple optional overlays exercised, not merely an empty HUD.
  for(const id of ['#passport-enabled','#survey-map-enabled','#courier-enabled','#landing-coach-enabled','#combo-enabled','#exhibition-enabled']) await page.check(id);
