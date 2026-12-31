@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSimulation,compileCollisionWorld} from './simulation.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
-import {city,cityWaypoints} from './tekkshot-city.mjs';
+import {city,cityWaypoints,cityChunks} from './tekkshot-city.mjs';
+import {MARKET_CHUNK,buildMarketChunk,validateMarketChunk} from './tekkshot-city-market.mjs';
 const horizontal=v=>Math.hypot(v[0],v[2]);
 
 test('shared collision scene owns every structural descriptor and decorative parts stay explicitly visual-only',()=>{
@@ -14,7 +15,7 @@ test('shared collision scene owns every structural descriptor and decorative par
   assert.ok(Number.isInteger(object.color));
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
- assert.equal(world.triangles,14);
+ assert.equal(world.triangles,18);
  assert.ok(world.records.length<150,'detail kit must not inflate broadphase');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
@@ -22,8 +23,8 @@ test('shared collision scene owns every structural descriptor and decorative par
 
 // A deterministic test driver applies ordinary movement and camera input.
 // No state writes, teleports, hidden forces, or live game autorouting.
-function witness(hz,points){
- const sim=createSimulation(city,{hz,tekkshotProfile:TEKKSHOT_DEFAULT});
+function witness(hz,points,scene=city){
+ const sim=createSimulation(scene,{hz,tekkshotProfile:TEKKSHOT_DEFAULT});
  let maxY=-Infinity,peak=0,contactBudget=0;const legs=[];
  function step(input){
   sim.step(input);maxY=Math.max(maxY,sim.state.position[1]);peak=Math.max(peak,horizontal(sim.state.velocity));
@@ -58,5 +59,43 @@ for(const hz of [66,100]){
   const r=witness(hz,cityWaypoints.blocked);clean(r);
   assert.equal(r.legs[0].reached,true);assert.equal(r.legs[1].reached,false);
   assert.ok(r.legs[1].position[2]>760);
+ });
+}
+
+test('Exchange chunk local authoring roundtrip, validated dimensions and exact collision placement',()=>{
+ assert.equal(cityChunks[0],MARKET_CHUNK);
+ const original=buildMarketChunk(),copy=JSON.parse(JSON.stringify(MARKET_CHUNK));
+ assert.deepEqual(buildMarketChunk(copy),original);
+ const translated=buildMarketChunk({...copy,origin:[370,0,390]});
+ assert.deepEqual(translated.landmarks.center,[original.landmarks.center[0]+100,original.landmarks.center[1]+200]);
+ for(const [i,o] of original.objects.entries()){
+  const other=translated.objects[i];
+  assert.equal(o.id,other.id);
+  if(o.pos)assert.deepEqual(other.pos,[o.pos[0]+100,o.pos[1],o.pos[2]+200]);
+  if(o.triangles)assert.deepEqual(other.triangles,o.triangles.map(t=>t.map(p=>[p[0]+100,p[1],p[2]+200])));
+ }
+ copy.portals.west=[170,182];
+ assert.throws(()=>validateMarketChunk(copy),/portal/);
+});
+for(const hz of [66,100]){
+ for(const route of ['exchangeEast','exchangeNorth','exchangeMezzanine']){
+  test(hz+' Hz '+route+' uses actual doors and platform',()=>{
+   const r=witness(hz,cityWaypoints[route]);clean(r);
+   console.log(JSON.stringify({hz,route,peak:+r.peak.toFixed(2),maxY:+r.maxY.toFixed(2),ticks:r.legs.map(l=>l.ticks),last:r.legs.at(-1).position}));
+   assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));
+   assert.ok(r.peak>=249);
+   if(route==='exchangeMezzanine'){assert.ok(r.maxY>=56&&r.maxY<80);assert.ok(Math.abs(r.legs[5].position[1]-56)<.1);}
+   else assert.ok(r.maxY<17);
+  });
+ }
+ test(hz+' Hz neighboring closed wall and displaced portal reject the old through-line',()=>{
+  const r=witness(hz,cityWaypoints.exchangeBlocked);clean(r);
+  console.log(JSON.stringify({hz,route:'exchangeBlocked',last:r.legs.at(-1).position}));
+  assert.equal(r.legs.at(-1).reached,false);
+  assert.ok(r.legs.at(-1).position[0]<260);
+  const spec=JSON.parse(JSON.stringify(MARKET_CHUNK));spec.portals.west=[42,102];
+  const modified={...city,objects:[...city.objects.filter(o=>!o.id.startsWith('market-exchange-')),...buildMarketChunk(spec).objects]};
+  const changed=witness(hz,cityWaypoints.exchangeEast.slice(0,5),modified);clean(changed);
+  assert.equal(changed.legs.at(-1).reached,false);assert.ok(changed.legs.at(-1).position[0]<260);
  });
 }

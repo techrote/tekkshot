@@ -2,7 +2,8 @@
  * simulation and render descriptor. Units match runtime clearance (16).
  * Positive z = south. Explicit decorative detail never changes collision.
  */
-export const CITY_ID='tekkshot-city-sump-junction-v1';
+import {MARKET_CHUNK,buildMarketChunk} from './tekkshot-city-market.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-exchange-v2';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -58,8 +59,7 @@ for(const [id,x0,x1,z0,z1,h,col] of [
  ['south-east-works',240,1260,1065,1300,245,c.secondary],
  ['smeltery',-752,-405,-694,-148,182,c.brick],
  ['generator-house',405,760,-694,-135,224,c.secondary],
- ['freight-sheds',-755,-485,156,690,128,c.steel],
- ['market-spine',270,760,190,666,150,c.concrete]
+ ['freight-sheds',-755,-485,156,690,128,c.steel]
 ])facade(id,x0,x1,z0,z1,h,col);
 for(const [id,z0,z1] of [['north-shutter',-1300,-1260],['south-shutter',1260,1300]]){
  wall(id,-240,240,0,164,z0,z1,c.black);const z=z0<0?z1:z0;
@@ -96,7 +96,7 @@ walk('gantry-upper-crossing',-410,408,112,124,-112,-65,c.secondary);
 detail('gantry-pipe',-410,408,104,112,-109,-94,c.rust);
 for(let x=-350,i=0;x<390;x+=92,i++)detail('gantry-clamp-'+i,x,x+5,99,112,-114,-87,c.trim);
 for(let i=0;i<4;i++)vent('generator-'+i,355,-630+i*95,0,66,55,66);
-for(const [id,x,z] of [['freight-a',-670,733],['freight-b',-565,736],['freight-c',815,440],['market-cabinet',200,672]])freight(id,x,z);
+for(const [id,x,z] of [['freight-a',-670,733],['freight-b',-565,736],['freight-c',815,549],['market-cabinet',200,672]])freight(id,x,z);
 for(const [id,x,z] of [['smelter',-798,-670],['smelter-s',-798,-210],['junction',-212,-52],['market',810,670],['market-n',810,210],['pump',-190,-720],['cargo',-775,715],['gate',245,1100]])lamp('lamp-'+id,x,z);
 for(let z=-735,i=0;z<760;z+=105,i++){paint('west-dash-'+i,-965,-956,z,z+42);paint('east-dash-'+i,955,964,z,z+42);}
 for(let x=-1110,i=0;x<1120;x+=105,i++){paint('north-dash-'+i,x,x+42,-913,-905);paint('south-dash-'+i,x,x+42,905,913);}
@@ -132,13 +132,11 @@ function sideService(id,x,z0,z1,dir){
 }
 loadingFace('freight-front',-755,-485,690,67);
 loadingFace('smelter-front',-752,-405,-148,71);
-loadingFace('market-front',270,760,666,50);
 loadingFace('gen-front',405,760,-135,60);
 sideService('west-service',-1260,-1300,1300,1);
 sideService('east-service',1260,-1300,1300,-1);
 sideService('freight-service',-755,156,690,-1);
 sideService('smelter-service',-752,-694,-148,-1);
-sideService('market-service',760,190,666,1);
 sideService('generator-service',760,-694,-135,1);
 // Low visual safety margins mark usable main road vs utility apron.
 for(const [id,x0,x1] of [['west-apron',-1234,-1218],['east-apron',1218,1234]])
@@ -146,11 +144,19 @@ for(const [id,x0,x1] of [['west-apron',-1234,-1218],['east-apron',1218,1234]])
 for(const [id,z0,z1] of [['north-apron',-1038,-1033],['south-apron',1033,1038]])
  paint(id,-1218,1218,z0,z1,c.hazard);
 
+const exchange=buildMarketChunk();
+objects.push(...exchange.objects);
+const e=exchange.landmarks;
+export const cityChunks=Object.freeze([MARKET_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
  cargo:[[-950,850],[-335,850],[-335,630],[-335,395],[-335,140],[-335,45],[0,45]],
  bank:[[-950,850],[105,850],[105,10],[105,-420],[105,-810]],
+ exchangeEast:[[-950,850],[0,850],[0,430],e.west,e.center,e.east,[950,430]],
+ exchangeNorth:[[-950,850],[0,850],e.south,e.center,e.north,[515,-50]],
+ exchangeMezzanine:[[-950,850],[0,850],[0,430],e.west,e.mezzanineApproach,e.mezzanineFoot,e.mezzanineTop,e.mezzanineFoot,e.center,e.east],
+ exchangeBlocked:[[-950,850],[0,850],[0,560],[390,560]],
  blocked:[[-950,850],[-600,850],[-600,500]]
 });
 export const city=Object.freeze({id:CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:Object.freeze(objects)});
