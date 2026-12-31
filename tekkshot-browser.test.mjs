@@ -40,7 +40,7 @@ try{
  await page.check('#fullscreen');await page.selectOption('#slidekey','KeyX');
  await page.click('#keyboard');await page.waitForFunction(()=>!document.querySelector('#capturestatus').textContent.includes('Requesting'));
  const capture=await page.locator('#capturestatus').textContent(),fullscreenEntered=await page.evaluate(()=>Boolean(document.fullscreenElement));
- assert.match(capture,/locked in fullscreen|fullscreen keyboard mode requested|unavailable or denied/);
+ assert.match(capture,/Fullscreen game controls active|Fullscreen requested; browser shortcuts still apply|unavailable or denied/);
  await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.fullscreenElement);
  assert.equal(await page.locator('#menu').isVisible(),true);
  await page.uncheck('#fullscreen');await page.click('#keyboard');

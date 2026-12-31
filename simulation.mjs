@@ -223,7 +223,7 @@ export function createSimulation(compiled,options={}) {
   // only in the donor; their foot point does not change during a stance edit.
   function updateStance(input,time) {
     if(!tekkshot)return;
-    const height=input.crouch?tekkshot.crouchHalfHeight:PLAYER_CLEARANCE;
+    const height=(input.crouch||(tekkshot.unifiedStance===true&&input.ctrl))?tekkshot.crouchHalfHeight:PLAYER_CLEARANCE;
     state.tekkshotStandBlocked=false;
     if(height===bodyHalfHeight)return;
     const position=add(state.position,[0,height-bodyHalfHeight,0]);

@@ -30,7 +30,7 @@ try{
  await page.keyboard.up('Shift');await page.keyboard.up('d');await page.keyboard.up('w');
  await page.waitForTimeout(800);await page.keyboard.press('Escape');
  const [download]=await Promise.all([page.waitForEvent('download'),page.click('#savereplay')]);
- const data=JSON.parse(await readFile(await download.path(),'utf8')),verified=verifyTekkshotReplay(data,yard,{hz:100,launch:0,tekkshotProfile:TEKKSHOT_PRECISION});assert.equal(verified.final,data.final);
+ const data=JSON.parse(await readFile(await download.path(),'utf8')),verified=verifyTekkshotReplay(data,yard,{hz:100,launch:0,tekkshotProfile:{...TEKKSHOT_PRECISION,unifiedStance:true}});assert.equal(verified.final,data.final);
  const actualPosition=await page.locator('#position').textContent();
  await page.selectOption('#profile','tekkshot');await page.selectOption('#hz','66');
  assert.equal(await page.locator('#auto').isChecked(),true);

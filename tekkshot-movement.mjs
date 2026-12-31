@@ -9,7 +9,7 @@ const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 /** A separate, strictly validated identity. The inherited movement profile is not reinterpreted. */
 export function validateTekkshotProfile(value) {
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid Tekkshot movement profile');
-  const optional=['rocketHeldPulse','glideAirbrake'].filter(name=>Object.hasOwn(value,name));
+  const optional=['rocketHeldPulse','glideAirbrake','unifiedStance'].filter(name=>Object.hasOwn(value,name));
   if(Object.keys(value).length!==Object.keys(TEKKSHOT_DEFAULT).length+optional.length||
     optional.some(name=>typeof value[name]!=='boolean'))throw Error('Invalid Tekkshot movement profile');
   const result={};
@@ -57,10 +57,10 @@ export function bulletVelocity(velocity,yaw,pitch,minSpeed,blend) {
   return scale(math.hypot(...mixed)>1e-8?normalize(mixed):aim,Math.max(speed,minSpeed));
 }
 export function createTekkshotGroundController(profile,dt) {
-  let held=false,buffer=0,groundSeconds=0,lockYaw=null,priorSr50=false,slideRequested=false,sliding=false,coyote=0,bufferCtrl=false,rocketHeld=false,rocketWait=0;
+  let held=false,buffer=0,groundSeconds=0,lockYaw=null,priorSr50=false,slideRequested=false,sliding=false,coyote=0,bufferCtrl=false,rocketHeld=false,rocketWait=0,stanceHeld=false,bulletUsed=false;
   // Edges/timers are simulation state private to this versioned profile.
-  function clearInput(){held=false;buffer=0;groundSeconds=0;lockYaw=null;priorSr50=false;slideRequested=false;sliding=false;coyote=0;bufferCtrl=false;rocketHeld=false;}
-  function reset(){clearInput();rocketWait=0;}
+  function clearInput(){held=false;buffer=0;groundSeconds=0;lockYaw=null;priorSr50=false;slideRequested=false;sliding=false;coyote=0;bufferCtrl=false;rocketHeld=false;stanceHeld=false;}
+  function reset(){clearInput();rocketWait=0;bulletUsed=false;}
   function step({velocity,grounded,forward,strafe,yaw,pitch=0,input,friction,acceleration,jumpImpulse,wallSupport=null,airCap,airBudget,carrier=[0,0,0]}){
     const sr50=Boolean(input.sr50);
     const rocketPressed=Boolean(input.rocket),rocketEdge=rocketPressed&&!rocketHeld;rocketHeld=rocketPressed;rocketWait=Math.max(0,rocketWait-dt);
@@ -69,21 +69,32 @@ export function createTekkshotGroundController(profile,dt) {
     priorSr50=sr50;
     const driveYaw=sr50&&profile.sr50HeadingLock?lockYaw:yaw;
     const pressed=Boolean(input.jump),edge=pressed&&!held;held=pressed;
-    const ctrl=Boolean(input.ctrl),[f,s]=axes(driveYaw);
+    const unified=profile.unifiedStance===true,ctrl=Boolean(input.ctrl||(unified&&input.crouch)),[f,s]=axes(driveYaw);
     const [af,as]=axes(yaw),wish=normalize(add(scale(f,forward),scale(s,strafe))),airWish=normalize(add(scale(af,forward),scale(as,strafe)));
     const directional=dot(wish,wish)>0;
     if(edge){buffer=profile.jumpBufferSeconds;bufferCtrl=ctrl;}
-    const slideRequest=ctrl&&directional,slideEdge=slideRequest&&!slideRequested;
-    slideRequested=slideRequest;
-    if(grounded){coyote=profile.coyoteSeconds;groundSeconds+=dt;}
-    else {groundSeconds=0;sliding=false;}
-    const manual=edge||buffer>0,bullet=edge?ctrl:bufferCtrl;
-    const fire=grounded?(manual||(profile.autoBhop&&pressed&&!ctrl)):(manual&&coyote>0);
+    // Live unified stance: only a new actual crouch press while carrying
+    // planar momentum initiates a slide. Holding while starting to walk does not.
+    // The old independent input contract remains exact for historical replays.
+    const planar=[velocity[0],0,velocity[2]],moving=math.hypot(planar[0],planar[2])>5;
+    const slideRequest=ctrl&&directional;
+    const slideEdge=unified?(ctrl&&!stanceHeld&&moving):(slideRequest&&!slideRequested);
+    stanceHeld=ctrl;slideRequested=slideRequest;
+    const slideWish=directional?wish:normalize(planar);
+    if(unified){if(!ctrl||!moving)sliding=false;if(slideEdge)sliding=true;}
+    if(grounded){coyote=profile.coyoteSeconds;groundSeconds+=dt;bulletUsed=false;}
+    else {groundSeconds=0;if(!unified)sliding=false;}
+    const manual=edge||buffer>0,bullet=unified?(ctrl&&(edge||bufferCtrl)):(edge?ctrl:bufferCtrl);
+    // A fresh bullet jump is available once per airtime, including after a
+    // conventional jump or a fall; the crouch key must still be held.
+    const bulletFire=unified&&manual&&bullet&&!bulletUsed;
+    const fire=bulletFire||(grounded?(manual||(profile.autoBhop&&pressed&&!ctrl)):(manual&&coyote>0));
     if(!fire){
       buffer=Math.max(0,buffer-dt);
       if(!grounded){
         coyote=Math.max(0,coyote-dt);
-        const result=driveAir(velocity,airWish,strafe,airCap,airBudget,profile.airAssist);
+        let result=driveAir(velocity,airWish,strafe,airCap,airBudget,profile.airAssist);
+        if(unified&&slideEdge)result=add(result,scale(slideWish,profile.slideImpulse));
         // Default fresh airborne presses, or an opt-in sustained E input that
         // repeats charged pulses at the same fixed-tick cooldown. Both modes
         // retain projection headroom and never add impulse on every held tick.
@@ -117,16 +128,19 @@ export function createTekkshotGroundController(profile,dt) {
           const remain=speed>0?Math.max(0,speed-480*dt*Math.min(1,-forward))/speed:0;
           result[0]=velocity[0]*remain;result[2]=velocity[2]*remain;
         }
-        return {velocity:result,jump:false,technique:brake?'glide-brake':glide?'glide':null,gravityMultiplier:glide?profile.glideGravity:1};
+        return {velocity:result,jump:false,technique:brake?'glide-brake':glide?'glide':unified&&sliding?(slideEdge?'slide-start':'slide'):null,gravityMultiplier:glide?profile.glideGravity:1};
       }
-      sliding=slideRequest&&(sliding||slideEdge);
-      let result=driveGround(groundFriction(velocity,dt,friction*(sliding?profile.slideFriction:1),100,math),forward,strafe,driveYaw,sr50,dt,acceleration);
-      if(sliding&&slideEdge)result=add(result,scale(wish,profile.slideImpulse));
+      if(!unified)sliding=slideRequest&&(sliding||slideEdge);
+      // Crouch walking is deliberate and slower; a press with existing motion
+      // instead keeps the slide's full drive and reduced friction.
+      const stanceScale=unified&&ctrl&&!sliding?.55:1;
+      let result=driveGround(groundFriction(velocity,dt,friction*(sliding?profile.slideFriction:1),100,math),forward*stanceScale,strafe*stanceScale,driveYaw,sr50,dt,acceleration);
+      if(sliding&&slideEdge)result=add(result,scale(slideWish,profile.slideImpulse));
       return {velocity:result,jump:false,technique:sliding?(slideEdge?'slide-start':'slide'):null};
     }
     coyote=0;sliding=false;
-    if(manual&&bullet){
-      buffer=0;groundSeconds=0;
+    if(manual&&bullet&&(!unified||!bulletUsed)){
+      buffer=0;groundSeconds=0;if(unified)bulletUsed=true;
       const result=bulletVelocity(add(velocity,carrier),yaw,pitch,profile.bulletMinSpeed,profile.bulletBlend);
       return {velocity:add(result,scale(carrier,-1)),jump:true,technique:'bullet-jump',approachSpeed:math.hypot(velocity[0],velocity[2]),alignment:0,bonus:0,verticalBonus:0,launchSpeed:math.hypot(...result)};
     }

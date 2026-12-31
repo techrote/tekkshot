@@ -34,14 +34,15 @@ $('courier-menu').hidden=activeMap!=='city';$('passport-menu').hidden=activeMap!
 // Preserve an explicit renderer selection when changing the practice map.
 if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id of ['maplink','chainlink'])$(id).href+='&renderer=webgl';
 let courier,courierSave,interactTap=false,flightFeedback,landingCoach;
-let world,sim,recording,playback,loadedRun,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false;
+let world,sim,recording,playback,loadedRun,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false,ctrlModifier=false;
 for(const job of COURIER_JOBS){const opt=document.createElement('option');opt.value=job.id;opt.textContent=job.name+' • '+job.from.name+' → '+job.to.name;$('courier-job').append(opt);}
 const pressed=new Set();
 let lookControls=DEFAULT_LOOK;
 let importRevision=0;
 const fields={lock:"sr50HeadingLock",auto:"autoBhop",buffer:"jumpBufferSeconds",coyote:"coyoteSeconds",crouchheight:"crouchHalfHeight",gain:"launchGain",horizontal:"launchHorizontalMax",vertical:"launchVerticalMax",airassist:"airAssist",bulletmin:"bulletMinSpeed",bulletblend:"bulletBlend",rocketimpulse:"rocketImpulse",rocketheld:"rocketHeldPulse",rocketcooldown:"rocketCooldown",rocketcap:"rocketProjectionCap",wallgravity:"wallGravity",wallfall:"wallFallSpeed",glidegravity:"glideGravity",glidefall:"glideFallSpeed",glidebrake:"glideAirbrake"};
 const fullscreen=createFullscreenControls(document,navigator.keyboard);
-const slideCodes=()=>['ControlLeft','ControlRight',$('slidekey').value];
+const slideCodes=()=>['ControlLeft','ControlRight','KeyV',$('slidekey').value];
+const stanceDown=()=>ctrlModifier||slideCodes().some(code=>pressed.has(code));
 function numeric(id,fallback){const input=$(id),value=input.valueAsNumber;return Number.isFinite(value)?Math.max(Number(input.min),Math.min(Number(input.max),value)):fallback;}
 // Guard the browser storage accessor itself (e.g. opaque/file origins).
 const local=()=>{try{return window.localStorage;}catch{return null;}};
@@ -78,7 +79,7 @@ function changeSettings(value){
 }
 function newSimulation(){
   ++importRevision;playback=null;
-  const options={hz:settings.hz,launch:0,...(settings.profile?{tekkshotProfile:settings.profile}: {})};
+  const options={hz:settings.hz,launch:0,...(settings.profile?{tekkshotProfile:{...settings.profile,unifiedStance:true}}: {})};
   recording=options.tekkshotProfile?createTekkshotRun(activeScene,options):null;sim=recording?.sim||createSimulation(activeScene,options);$('savereplay').disabled=!recording;
   $('combo-enabled').disabled=$('landing-coach-enabled').disabled=!recording;
   $('exhibition-enabled').disabled=!recording;
@@ -97,7 +98,7 @@ function initPresentation(){
   exhibition=recording&&$('exhibition-enabled').checked?createExhibition(recording.identity):null;exhibitionSave=null;
   combo=recording&&($('combo-enabled').checked||exhibition)?createMovementCombo(recording.identity.hz):null;
   trial=chainProgress&&recording&&$('trial-enabled').checked?createSpindleTrial(recording.identity):null;trialSave=null;
-  presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=false;pressed.clear();
+  presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=ctrlModifier=false;pressed.clear();
   $('launch').textContent='No launch recorded';updateTrialRecords();updateExhibitionRecords();updatePassportRecords();updateCourierRecords();updateHUD();
 }
 function downloadJSON(data,name){
@@ -206,7 +207,7 @@ function updateHUD(){
   for(const event of s.events)if(event.type==='jump')$('launch').textContent=event.technique==='bullet-jump'?'Bullet jump '+event.launchSpeed.toFixed(1)+' u/s':event.technique==='coyote'?'Coyote jump':event.technique==='crouch-hop'?'Crouch hop':event.approachSpeed===undefined?'Classic jump':'Launch '+event.approachSpeed.toFixed(1)+' +'+event.bonus.toFixed(1)+' | Y +'+event.verticalBonus.toFixed(1);
 }
 function pause(){
-  playing=false;keyboardMode=false;paused=true;accumulator=0;interactTap=false;jumpTap=slideTap=rocketTap=false;pressed.clear();if(recording)recording.clearInput();else if(!playback)sim?.clearTekkshotInput?.();
+  playing=false;keyboardMode=false;paused=true;accumulator=0;interactTap=false;jumpTap=slideTap=rocketTap=ctrlModifier=false;pressed.clear();if(recording)recording.clearInput();else if(!playback)sim?.clearTekkshotInput?.();
   flightFeedback?.release();
   document.body.classList.remove('playing');updateHUD();
   fullscreen.release();
@@ -226,10 +227,10 @@ function begin(keyboard){
     $('capturestatus').textContent='Requesting fullscreen game controls...';
     fullscreen.enter().then(status=>{
       if(!playing||status==='cancelled')return;
-      $('capturestatus').textContent=status==='locked'?'Fullscreen game controls active; use the alternate slide key if Ctrl conflicts':status==='browser-requested'?'Fullscreen requested; browser shortcuts still apply, use the alternate slide key':'Fullscreen key capture unavailable or denied; use the alternate slide key';
+      $('capturestatus').textContent=status==='locked'?'Fullscreen game controls active; use the alternate crouch key if Ctrl conflicts':status==='browser-requested'?'Fullscreen requested; browser shortcuts still apply, use the alternate crouch key':'Fullscreen key capture unavailable or denied; use the alternate crouch key';
       $('notice').textContent=$('capturestatus').textContent;
     });
-  }else $('capturestatus').textContent='Windowed controls: use '+$('slidekey').selectedOptions[0].textContent+' instead of Ctrl+W';
+  }else $('capturestatus').textContent='Windowed controls: use '+$('slidekey').selectedOptions[0].textContent+' or V instead of Ctrl+W';
   $('exit').hidden=!playing;
 }
 const axis=(positive,negative)=>Number(pressed.has(positive))-Number(pressed.has(negative));
@@ -240,7 +241,8 @@ function tick(){
    return;
   }
   if(keyboardMode){[lookYaw,lookPitch]=keyboardLook(lookYaw,lookPitch,axis('ArrowRight','ArrowLeft'),axis('ArrowUp','ArrowDown'),sim.settings.dt,lookControls);}
-  const input={forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight'),ctrl:slideTap||slideCodes().some(code=>pressed.has(code)),rocket:rocketTap||pressed.has('KeyE'),glide:pressed.has('KeyQ'),crouch:pressed.has('KeyV')};
+  const stance=slideTap||stanceDown();
+  const input={forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight'),ctrl:stance,rocket:rocketTap||pressed.has('KeyE'),glide:pressed.has('KeyQ'),crouch:stance};
   (recording||sim).step(input);flightFeedback?.observe(sim.state,input);landingCoach?.observe(sim.state);
   if(courier&&courier.result.status!=='complete'){const r=courier.observe(sim.state,interactTap);if(r.status==='complete'){courierSave=r.express?recordCourierExpress(local(),recording.identity,r):saveCourierCompletion(local(),recording.identity.sceneHash,r.id);updateCourierRecords();}}
   interactTap=false;
@@ -268,6 +270,8 @@ document.addEventListener('keydown',e=>{
   if(playback)return;
   if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','KeyQ','KeyE','KeyV','KeyF',...slideCodes()].includes(e.code))return;
   e.preventDefault();
+  const previousCtrl=ctrlModifier;ctrlModifier=e.ctrlKey;
+  if(ctrlModifier&&!previousCtrl)slideTap=true;
   if(e.code==='KeyR'&&!e.repeat){newSimulation();return;}
   if(e.code==='KeyF'&&!e.repeat&&courier)interactTap=true;
   if(e.code==='Space'&&!e.repeat)jumpTap=true;
@@ -275,7 +279,7 @@ document.addEventListener('keydown',e=>{
   if(slideCodes().includes(e.code)&&!e.repeat)slideTap=true;
   pressed.add(e.code);
 });
-document.addEventListener('keyup',e=>pressed.delete(e.code));
+document.addEventListener('keyup',e=>{pressed.delete(e.code);ctrlModifier=e.ctrlKey;});
 document.addEventListener('mousemove',e=>{if(playing&&!playback&&document.pointerLockElement===world.canvas){[lookYaw,lookPitch]=mouseLook(lookYaw,lookPitch,e.movementX,e.movementY,lookControls);}});
 document.addEventListener('pointerlockchange',()=>{if(playing&&!keyboardMode&&document.pointerLockElement!==world.canvas)pause();});
 document.addEventListener('pointerlockerror',()=>{pause();$('notice').textContent='Mouse capture unavailable; keyboard-only entry remains available.';});
