@@ -5,6 +5,7 @@ import {TEKKSHOT_PRESETS,TEKKSHOT_SETTINGS_LIMIT,settingsForProfile,parseTekksho
 import {yard} from './tekkshot-yard.mjs';
 import {city} from './tekkshot-city.mjs';
 import {chain,createChainProgress} from './tekkshot-chain.mjs';
+import {createFlightFeedback} from './tekkshot-flight-hud.mjs';
 import {createMovementCombo} from './tekkshot-combo.mjs';
 import {createExhibition,exhibitionBest,recordExhibition} from './tekkshot-exhibition.mjs';
 import {COURIER_JOBS,createCourier,courierCompleted,saveCourierCompletion} from './tekkshot-courier.mjs';
@@ -25,7 +26,7 @@ $('maplink').textContent=activeMap==='yard'?'Explore Sump Junction':'Return to S
 $('courier-menu').hidden=activeMap!=='city';$('passport-menu').hidden=activeMap!=='city';$('chainlink').hidden=activeMap==='chain';$('chainhint').hidden=$('chain-progress').hidden=$('trial-menu').hidden=activeMap!=='chain';
 // Preserve an explicit renderer selection when changing the practice map.
 if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id of ['maplink','chainlink'])$(id).href+='&renderer=webgl';
-let courier,courierSave,interactTap=false;
+let courier,courierSave,interactTap=false,flightFeedback;
 let world,sim,recording,playback,loadedRun,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false;
 for(const job of COURIER_JOBS){const opt=document.createElement('option');opt.value=job.id;opt.textContent=job.name+' • '+job.from.name+' → '+job.to.name;$('courier-job').append(opt);}
 const pressed=new Set(),sensitivity=.0025;
@@ -65,6 +66,7 @@ function newSimulation(){
   initPresentation();
 }
 function initPresentation(){
+  flightFeedback=recording?createFlightFeedback(sim.settings.tekkshotProfile,sim.settings.hz):null;
   chainProgress=activeMap==='chain'?createChainProgress():null;
   courier=activeMap==='city'&&recording&&$('courier-enabled').checked?createCourier($('courier-job').value):null;courierSave=null;interactTap=false;
   passport=activeMap==='city'&&recording&&$('passport-enabled').checked?createPassport(readPassport(local(),recording.identity.sceneHash)):null;passportSaved=true;
@@ -158,6 +160,8 @@ function updateHUD(){
 
   const exhibitionHUD=$('exhibition-progress');exhibitionHUD.hidden=!exhibition;
   if(exhibition){const r=exhibition.result;exhibitionHUD.textContent=r.status==='complete'?'Exhibition complete • '+r.points+' pts • '+({saved:'new local best',retained:'best retained',unavailable:'not saved',invalid:'not saved'}[exhibitionSave]||'complete'):r.status==='interrupted'?'Exhibition interrupted • R to retry':'Exhibition '+r.stage+'/3 • '+r.points+' pts • '+r.next;}
+  const flight=$('flight-feedback');flight.hidden=!flightFeedback;
+  if(flightFeedback){const f=flightFeedback.feedback(s);flight.textContent='E: '+f.rocket+' | Q: '+f.glide;}
   $('stats').textContent='Tick '+s.tick+' | VY '+s.velocity[1].toFixed(1)+' | Falls '+s.falls;
   $('identity').textContent=sim.settings.physicsVersion+' / '+sim.settings.hz+' Hz'+(recording?' / '+recording.identity.key:playback?' / '+playback.identity.key+' / REPLAY '+playback.ticks+'/'+playback.total:'');
   for(const event of s.events)if(event.type==='rocket')$('launch').textContent='Rocket +'+event.thrust.toFixed(1)+' u/s';
@@ -165,6 +169,7 @@ function updateHUD(){
 }
 function pause(){
   playing=false;keyboardMode=false;paused=true;accumulator=0;interactTap=false;jumpTap=slideTap=rocketTap=false;pressed.clear();if(recording)recording.clearInput();else if(!playback)sim?.clearTekkshotInput?.();
+  flightFeedback?.release();
   document.body.classList.remove('playing');updateHUD();
   fullscreen.release();
   $('exit').hidden=true;
@@ -197,7 +202,8 @@ function tick(){
    return;
   }
   if(keyboardMode){lookYaw-=axis('ArrowRight','ArrowLeft')*2*sim.settings.dt;lookPitch=Math.max(-1.45,Math.min(1.45,lookPitch+axis('ArrowUp','ArrowDown')*1.5*sim.settings.dt));}
-  (recording||sim).step({forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight'),ctrl:slideTap||slideCodes().some(code=>pressed.has(code)),rocket:rocketTap||pressed.has('KeyE'),glide:pressed.has('KeyQ'),crouch:pressed.has('KeyV')});
+  const input={forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:pressed.has('ShiftLeft')||pressed.has('ShiftRight'),ctrl:slideTap||slideCodes().some(code=>pressed.has(code)),rocket:rocketTap||pressed.has('KeyE'),glide:pressed.has('KeyQ'),crouch:pressed.has('KeyV')};
+  (recording||sim).step(input);flightFeedback?.observe(sim.state,input);
   if(courier&&courier.result.status!=='complete'){const r=courier.observe(sim.state,interactTap);if(r.status==='complete'){courierSave=saveCourierCompletion(local(),recording.identity.sceneHash,r.id);updateCourierRecords();}}
   interactTap=false;
   combo?.observe(sim.state);
