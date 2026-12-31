@@ -7,6 +7,7 @@ import {MARKET_CHUNK,buildMarketChunk,validateMarketChunk} from './tekkshot-city
 import {RELAY_CHUNKS,buildRelayChunk,buildRelayWalk} from './tekkshot-city-relay.mjs';
 import {RAIL_CHUNKS,buildRailCourt,buildRailChunk} from './tekkshot-city-rail.mjs';
 import {DUCT_CHUNKS,buildDuctway,buildDuctChunk} from './tekkshot-city-duct.mjs';
+import {SETTLER_CHUNK,buildSettlers} from './tekkshot-city-settlers.mjs';
 const horizontal=v=>Math.hypot(v[0],v[2]);
 
 test('shared collision scene owns every structural descriptor and decorative parts stay explicitly visual-only',()=>{
@@ -174,7 +175,7 @@ for(const hz of [66,100]){
 
 test('Ductway source records roundtrip, translate solids and ramps and reject a discontinuous seam',()=>{
  const specs=JSON.parse(JSON.stringify(DUCT_CHUNKS)),source=buildDuctway();
- assert.deepEqual(cityChunks.slice(5),DUCT_CHUNKS);assert.deepEqual(buildDuctway(specs),source);
+ assert.deepEqual(cityChunks.slice(5,7),DUCT_CHUNKS);assert.deepEqual(buildDuctway(specs),source);
  const moved=buildDuctway(specs.map(s=>({...s,origin:[s.origin[0]+40,s.origin[1]+8,s.origin[2]+60]})));
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+40,o.pos[1]+8,o.pos[2]+60]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+40,p[1]+8,p[2]+60])));}
  specs[1].origin[0]++;assert.throws(()=>buildDuctway(specs),/seam/);assert.throws(()=>buildDuctChunk({...specs[0],deckY:12}),/envelope/);
@@ -196,5 +197,25 @@ for(const hz of [66,100]){
   const r=witness(hz,cityWaypoints.ductRelay.slice(0,13),scene,1);clean(r);
   assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));
   assert.ok(Math.abs(r.legs[8].position[1]-70)<.1,JSON.stringify(r));assert.ok(r.legs[10].position[1]<17,JSON.stringify(r));
+ });
+}
+
+test('Settlers local source portable; rejects blocked cross aisles',()=>{
+ const spec=JSON.parse(JSON.stringify(SETTLER_CHUNK)),source=buildSettlers();
+ assert.equal(cityChunks.at(-1),SETTLER_CHUNK);assert.deepEqual(buildSettlers(spec),source);
+ const moved=buildSettlers({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
+ for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);
+ spec.vats[1][0]=245;assert.throws(()=>buildSettlers(spec),/clearance/);
+});
+for(const hz of [66,100]){
+ for(const route of ['settlersWest','settlersCross'])test(hz+' Hz '+route+' uses open grade-level circulation and recovery',()=>{
+  const r=witness(hz,cityWaypoints[route],city,1);clean(r);
+  assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));assert.ok(r.maxY<17,JSON.stringify(r));console.log(JSON.stringify({hz,route,peak:r.peak,legs:r.legs}));
+ });
+ test(hz+' Hz vat is a real obstruction rather than a visual prop',()=>{
+  const r=witness(hz,cityWaypoints.settlersBlocked,city,1);clean(r);console.log(JSON.stringify({hz,route:'settlersBlocked',legs:r.legs}));
+  assert.equal(r.legs.at(-1).reached,false,JSON.stringify(r));
+  const scene={...city,objects:city.objects.filter(o=>!o.id.startsWith('ash-settlers-'))};
+  const c=witness(hz,cityWaypoints.settlersBlocked,scene,1);clean(c);assert.equal(c.legs.at(-1).reached,true,JSON.stringify(c));
  });
 }

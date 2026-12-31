@@ -6,7 +6,8 @@ import {MARKET_CHUNK,buildMarketChunk} from './tekkshot-city-market.mjs';
 import {RELAY_CHUNKS,buildRelayWalk} from './tekkshot-city-relay.mjs';
 import {RAIL_CHUNKS,buildRailCourt} from './tekkshot-city-rail.mjs';
 import {DUCT_CHUNKS,buildDuctway} from './tekkshot-city-duct.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-ductway-v5';
+import {SETTLER_CHUNK,buildSettlers} from './tekkshot-city-settlers.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-settlers-v6';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -158,7 +159,8 @@ objects.push(...rail.objects);
 const q=rail.landmarks;
 const duct=buildDuctway();objects.push(...duct.objects);
 const d=duct.landmarks;
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS]);
+const settlers=buildSettlers(); objects.push(...settlers.objects); const a=settlers.landmarks;
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
@@ -173,6 +175,9 @@ export const cityWaypoints=Object.freeze({
  railCross:[[-950,850],[-950,-500],xz(q.seam),[-950,-500]],
  ductRelay:[[-950,850],[-950,-300],[-1115,-300],xz(q.south),xz(q.seam),xz(q.north),xz(q.entrance),[-1115,-900],[-1000,-990],xz(d.westDeck),xz(d.seam),xz(d.eastDeck),xz(d.eastApproach),[995,-900],[855,-845],xz(r.northDeck),xz(r.seam),xz(r.southDeck),xz(r.southApproach),[950,-300]],
  ductStreet:[[-950,850],[-950,-900],[0,-900],[0,-990],[0,-1048],[0,-990],[0,-900],[950,-900]],
+ settlersWest:[[-950,850],[-950,648],a.southWest,a.crossWest,a.northWest,[-950,150]], 
+ settlersCross:[[-950,850],[-950,648],a.southEast,a.crossEast,a.crossWest,a.northWest,[-950,150]],
+ settlersBlocked:[[-950,850],[-950,250],a.blockedEast,a.blockedWest],
  railBlocked:[[-950,850],[-950,-580],xz(q.north)],
  exchangeBlocked:[[-950,850],[0,850],[0,560],[390,560]],
  blocked:[[-950,850],[-600,850],[-600,500]]
