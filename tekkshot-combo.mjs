@@ -4,9 +4,9 @@
 const STYLE=Object.freeze({'Run-up':120,'Slide':80,'Bullet jump':150,'Coyote':100,'Crouch hop':80,'Rocket':120,'Glide':90,'Wall ride':140});
 export function createMovementCombo(hz){
  if(hz!==66&&hz!==100)throw Error('Unsupported combo tick rate');
- let last=0,falls=0,teleports=0,slideAt=-Infinity,active=null,grounded=true,notice='Ready',lastBank=0,best=0,total=0,banked=0;
+ let last=0,falls=0,teleports=0,slideAt=-Infinity,active=null,grounded=true,notice='Ready',lastBank=0,best=0,total=0,banked=0,lastReceipt=null;
  const duration=Math.ceil(hz*.15),window=Math.ceil(hz*.4);
- const snapshot=()=>Object.freeze({status:active?'active':notice,styles:Object.freeze(active?[...active.styles]:[]),distance:active?active.distance:0,points:active?[...active.styles].reduce((n,s)=>n+STYLE[s],0):0,lastBank,best,total,banked});
+ const snapshot=()=>Object.freeze({status:active?'active':notice,styles:Object.freeze(active?[...active.styles]:[]),distance:active?active.distance:0,points:active?[...active.styles].reduce((n,s)=>n+STYLE[s],0):0,lastBank,best,total,banked,lastReceipt});
  const cancel=()=>{active=null;slideAt=-Infinity;notice='Chain lost';};
  function observe(s){
   if(s.tick===last)return snapshot();
@@ -40,6 +40,7 @@ export function createMovementCombo(hz){
    else if(s.contact==='GROUND'&&active.airTicks){
     if(active.airTicks>=duration&&active.distance>=96&&active.styles.size>=2){
      lastBank=[...active.styles].reduce((n,s)=>n+STYLE[s],0)+Math.min(200,Math.floor(active.distance/10));
+     lastReceipt=Object.freeze({tick:last,points:lastBank,distance:active.distance,styles:Object.freeze([...active.styles])});
      best=Math.max(best,lastBank);total+=lastBank;banked++;notice='Banked';
     }else notice='No award';
     active=null;
