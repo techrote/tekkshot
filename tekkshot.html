@@ -9,15 +9,17 @@
 <section id="telemetry" aria-label="Movement telemetry">
   <div><strong id="speed">0</strong><small> u/s HORIZONTAL</small></div>
   <div id="drive">GROUND // SR40</div><div id="stats">Tick 0</div><div id="launch">No launch recorded</div>
-  <div id="identity"></div>
+  <div id="identity"></div><div id="capturestatus" aria-live="polite"></div><button id="exit" hidden>Pause / exit fullscreen (Esc)</button>
 </section>
 <div class="crosshair" aria-hidden="true">+</div>
 <section id="menu" aria-label="Movement settings">
- <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: approach-powered jump, buffered landings, permissive airstrafe, directional slide, aim-directed bullet jump and contact-guided wallslide. City, combat, wing and rocket remain future work.</p>
+ <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: approach-powered jump, buffered landings, permissive airstrafe, directional slide, aim-directed bullet jump and contact-guided wallslide. Hold Q to glide; tap E for directional airborne rocket correction. City and combat remain future work.</p>
  <div class="form">
  <label>Profile <select id="profile"><option value="tekkshot">Tekkshot / assisted landing</option><option value="classic">Classic donor (same yard)</option></select></label>
  <label>Simulation <select id="hz"><option>66</option><option>100</option></select> Hz</label>
  <label>Renderer <select id="backend"><option value="webgpu">WebGPU preferred</option><option value="webgl">WebGL</option></select></label>
+ <label>Alternate slide key <select id="slidekey"><option value="KeyC">C</option><option value="KeyX">X</option></select></label>
+ <label><input type="checkbox" id="fullscreen"> Fullscreen gaming controls (optional)</label>
  <label><input type="checkbox" id="lock"> Lock SR50 drive heading</label>
  <label><input type="checkbox" id="auto" checked> Hold Space to bhop</label>
  <label>Buffer (s) <input id="buffer" type="number" min="0" max=".3" step=".01" value=".12"></label>
@@ -27,9 +29,14 @@
  <label>Air assist <input id="airassist" type="number" min="0" max="1" step=".1" value=".8"></label>
  <label>Bullet min speed <input id="bulletmin" type="number" min="0" max="700" step="25" value="350"></label>
  <label>Bullet aim blend <input id="bulletblend" type="number" min="0" max="1" step=".1" value="1"></label>
+ <label>Rocket impulse <input id="rocketimpulse" type="number" min="0" max="350" step="10" value="180"></label>
+ <label>Rocket interval (s) <input id="rocketcooldown" type="number" min=".15" max="2" step=".01" value=".32"></label>
+ <label>Rocket forward cap <input id="rocketcap" type="number" min="250" max="1200" step="25" value="650"></label>
+ <label>Glide gravity scale <input id="glidegravity" type="number" min=".05" max="1" step=".01" value=".18"></label>
+ <label>Glide descent target <input id="glidefall" type="number" min="40" max="400" step="10" value="90"></label>
  </div>
- <p><kbd>W A S D</kbd> steer &nbsp; <kbd>Shift</kbd> SR50 modifier &nbsp; <kbd>Ctrl</kbd> directional slide / wallslide &nbsp; <kbd>Ctrl+Space</kbd> bullet jump &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> pause</p>
- <p class="hint">Try W then W+D, then W+D+Shift, holding until speed stabilises. Turn gently during your run-up and jump. Reverse/side braking and broad approach alignment affect actual speed. Aim up then Ctrl+Space; slide with Ctrl+W and release to brake. Left paired rails mark a slide lane; the right raised deck and tall wall allow edge and wall practice.</p>
+ <p><kbd>W A S D</kbd> steer &nbsp; <kbd>Shift</kbd> SR50 modifier &nbsp; <kbd>Ctrl or alternate C/X</kbd> directional slide / wallslide &nbsp; <kbd>Ctrl or C/X + Space</kbd> bullet jump &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>E</kbd> airborne rocket &nbsp; <kbd>Q</kbd> glide &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> pause</p>
+ <p class="hint">Try W then W+D, then W+D+Shift, holding until speed stabilises. Turn gently during your run-up and jump. Reverse/side braking and broad approach alignment affect actual speed. Aim up then Ctrl+Space; slide with C+W (safe in browser tabs) and release to brake. Ctrl+W may close a tab unless fullscreen gaming controls are granted. Escape returns to the menu and releases capture. Left paired rails mark a slide lane; the right raised deck and tall wall allow edge and wall practice.</p>
  <button id="play" disabled>Enter yard (mouse capture)</button><button id="keyboard" disabled>Keyboard-only entry</button>
  <p id="notice" role="status">Initializing renderer...</p>
 </section>

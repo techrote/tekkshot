@@ -131,3 +131,29 @@ for(const hz of [66,100]){
    assert.equal(w.step({...wall,forward:-1,input:{ctrl:true}}).velocity[1],-300);
  });
 }
+
+for(const hz of [66,100]){
+ test(hz+' Hz unlimited discrete rocket: actual aim impulse, held and cooldown negatives',()=>{
+   const sim=mk(hz);sim.setState({position:[0,700,0],velocity:[300,0,0],contact:'AIR'});
+   sim.step({rocket:true,pitch:Math.PI/3,yaw:0});
+   const e=sim.state.events.find(x=>x.type==='rocket');assert.equal(e.thrust,180);
+   close(sim.state.velocity[0],300);close(sim.state.velocity[2],-90);
+   close(sim.state.velocity[1]+800/hz,180*Math.sin(Math.PI/3));
+   for(let i=0;i<hz*.5;i++){sim.step({rocket:true,pitch:1});assert.ok(!sim.state.events.some(x=>x.type==='rocket'));}
+   sim.step({});sim.step({rocket:true,pitch:1});assert.ok(sim.state.events.some(x=>x.type==='rocket'));
+   sim.step({});sim.step({rocket:true,pitch:1});assert.ok(!sim.state.events.some(x=>x.type==='rocket'));
+   sim.step({});sim.clearTekkshotInput();sim.step({rocket:true,pitch:1});assert.ok(!sim.state.events.some(x=>x.type==='rocket'));
+   assert.equal(sim.state.invalid,false);
+   const ground=approach(hz,{});ground.step({rocket:true,pitch:1});assert.ok(!ground.state.events.some(x=>x.type==='rocket'));
+ });
+ test(hz+' Hz controlled glide reduces descent without horizontal velocity creation',()=>{
+   const a=mk(hz),b=mk(hz);for(const s of [a,b])s.setState({position:[0,1200,0],velocity:[260,-300,30],contact:'AIR'});
+   for(let i=0;i<hz*.5;i++){a.step({glide:true});b.step({});}
+   assert.ok(a.state.position[1]>b.state.position[1]+100);
+   assert.ok(a.state.velocity[1]>=-95&&a.state.velocity[1]<0);
+   close(a.state.velocity[0],260);close(a.state.velocity[2],30);
+   close(a.state.gravityScale,.18);close(b.state.gravityScale,1);
+   const before=a.state.velocity[1];a.step({});close(a.state.velocity[1],before-800/hz);
+   const upward=mk(hz);upward.setState({position:[0,700,0],velocity:[0,100,0],contact:'AIR'});upward.step({glide:true});close(upward.state.velocity[1],100-800/hz);
+ });
+}

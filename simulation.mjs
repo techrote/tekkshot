@@ -290,11 +290,11 @@ export function createSimulation(compiled,options={}) {
     movementRecovered=false;sourceTerminal=null;pendingRecovery=null;portalReady=Math.max(0,cooldown-dt)<=0;state.events=[];if(tracing)state.trace=freshTrace();state.tick++;state.time=state.tick*dt;state.metrics={...state.metrics,candidates:0,contacts:0,contactPlanes:0,motionSlices:1};
     if(Number.isFinite(input.yaw))state.yaw=input.yaw;if(Number.isFinite(input.pitch))state.pitch=clamp(input.pitch,-1.5,1.5);
     const forward=clamp(Number(input.forward)||0,-1,1),strafe=clamp(Number(input.strafe)||0,-1,1),wish=normalize(add(scale([-Math.sin(state.yaw),0,-Math.cos(state.yaw)],forward),scale([Math.cos(state.yaw),0,-Math.sin(state.yaw)],strafe)));
-    const grounded=state.contact==='GROUND',startTime=(state.tick-1)*dt;resolveOverlaps(startTime);let carrierVelocity=null;
+    const grounded=state.contact==='GROUND',startTime=(state.tick-1)*dt;resolveOverlaps(startTime);let carrierVelocity=null,tekkGravity=1;
     if(tekkGround) {
       const pose=grounded&&groundBody?sampleMotion(groundBody,startTime):null,bodyVelocity=pose?pointVelocity(state.position,pose):[0,0,0],relative=sub(state.velocity,bodyVelocity),friction=lastSurface==='ice'?.25:lastSurface==='grip'?8:4;
       const driven=tekkGround.step({velocity:relative,grounded,forward,strafe,yaw:state.yaw,pitch:state.pitch,input,contact:state.contact,normal:state.normal,carrier:bodyVelocity,airCap:movement.airSpeedCap,airBudget:movement.airAcceleration*250*dt,friction:friction*movement.groundFrictionScale,acceleration:lastSurface==='grip'?movement.groundAcceleration*1.6:movement.groundAcceleration,jumpImpulse:movement.jumpImpulse});
-      if(driven){state.velocity=add(driven.velocity,bodyVelocity);state.tekkshotAction=driven.technique||null;if(driven.jump){state.contact='AIR';groundBody=null;event('jump',{}, {approachSpeed:driven.approachSpeed,alignment:driven.alignment,bonus:driven.bonus,verticalBonus:driven.verticalBonus,technique:driven.technique,launchSpeed:driven.launchSpeed});}}
+      if(driven){state.velocity=add(driven.velocity,bodyVelocity);state.tekkshotAction=driven.technique||null;tekkGravity=driven.gravityMultiplier??1;if(driven.thrust)event('rocket',{}, {thrust:driven.thrust});if(driven.jump){state.contact='AIR';groundBody=null;event('jump',{}, {approachSpeed:driven.approachSpeed,alignment:driven.alignment,bonus:driven.bonus,verticalBonus:driven.verticalBonus,technique:driven.technique,launchSpeed:driven.launchSpeed});}}
       else if(dot(wish,wish)>0)state.velocity=accelerate(state.velocity,wish,movement.airSpeedCap,movement.airAcceleration*250*dt);
     } else {
     if(grounded) {const pose=groundBody?sampleMotion(groundBody,startTime):null,bodyVelocity=pose?pointVelocity(state.position,pose):[0,0,0],relative=sub(state.velocity,bodyVelocity),friction=lastSurface==='ice'?.25:lastSurface==='grip'?8:4;carrierVelocity=pose?bodyVelocity:null;state.velocity=add(groundFriction(relative,dt,friction*movement.groundFrictionScale),bodyVelocity);if(input.jump) {state.velocity[1]=movement.jumpImpulse+bodyVelocity[1];state.contact='AIR';groundBody=null;event('jump');}}
@@ -305,7 +305,7 @@ export function createSimulation(compiled,options={}) {
       state.velocity=carrierVelocity?add(result,carrierVelocity):result;
     }
     }
-    let gravityScale=1;for(const o of world.triggers)if(compiled.mode==='lab'&&o.kind==='gravity'&&volumeSweep(o,state.position,state.position,startTime,startTime))gravityScale=clamp(o.gravityScale??o.gravity??1,-2,3);state.gravityScale=gravityScale;
+    let gravityScale=1;for(const o of world.triggers)if(compiled.mode==='lab'&&o.kind==='gravity'&&volumeSweep(o,state.position,state.position,startTime,startTime))gravityScale=clamp(o.gravityScale??o.gravity??1,-2,3);gravityScale*=tekkGravity;state.gravityScale=gravityScale;
     state.velocity[1]-=gravity*gravityScale*dt/2;state.velocity=state.velocity.map(v=>clamp(v,-SIMULATION_LIMITS.maxSpeed,SIMULATION_LIMITS.maxSpeed));state.contact='AIR';state.normal=[0,0,0];groundBody=null;
     let slices=requestedMotionSlices;
     if(slices>SIMULATION_LIMITS.maxMotionSlices) {state.invalid=state.invalid||'motion-budget';event('collision-budget',{}, {reason:'motion-budget',requestedSlices:slices});state.metrics.budgetHits++;}slices=Math.min(slices,SIMULATION_LIMITS.maxMotionSlices);state.metrics.motionSlices=slices;
@@ -325,5 +325,5 @@ export function createSimulation(compiled,options={}) {
     if(tracing)state.trace.discontinuities=state.events.filter(e=>e.type==='teleport'||e.type==='recover').map(e=>({type:e.type,id:e.id,tick:e.tick,position:[...(e.position||state.position)]}));return state;
   }
   function setState(patch) {if((patch.position&&!finite3(patch.position))||(patch.velocity&&!finite3(patch.velocity)))throw Error('State vectors must be finite');for(const k of ['position','velocity','yaw','pitch','contact','normal','surface'])if(patch[k]!==undefined)state[k]=Array.isArray(patch[k])?[...patch[k]]:patch[k];return state;}
-  reset();return {state,step,reset,setState,world,...(tekkGround?{clearTekkshotInput:()=>tekkGround.reset()}:{}),settings:Object.freeze({hz,dt,launch,gravity,killY,physicsVersion:tekkshot?TEKKSHOT_MOVEMENT_VERSION:PHYSICS_VERSION,...(tekkshot?{tekkshotProfile:tekkshot}:{}),...(options.movementProfile===undefined?{}:{movementProfile:movement})})};
+  reset();return {state,step,reset,setState,world,...(tekkGround?{clearTekkshotInput:()=>tekkGround.clearInput()}:{}),settings:Object.freeze({hz,dt,launch,gravity,killY,physicsVersion:tekkshot?TEKKSHOT_MOVEMENT_VERSION:PHYSICS_VERSION,...(tekkshot?{tekkshotProfile:tekkshot}:{}),...(options.movementProfile===undefined?{}:{movementProfile:movement})})};
 }
