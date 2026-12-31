@@ -55,10 +55,21 @@ try{
  const result=await page.locator('#chain-progress').textContent();assert.match(result,/upper line/);assert.match(await page.locator('#stats').textContent(),/Falls 0/);
  checkpoints.push({arrival:await pos(),result});
  const [download]=await Promise.all([page.waitForEvent('download'),page.click('#savereplay')]);
- const source=await readFile(await download.path(),'utf8'),replay=prepareTekkshotPlayback(source,chain);
- assert.ok(replay.total>0);
+ const source=await readFile(await download.path(),'utf8'),data=JSON.parse(source);
+ assert.ok(data.ticks>0);
+ // First qualify the browser's normal local import and watch path. Then
+ // require the independent runtime to reproduce its *exact* fingerprints;
+ // this second gate remains strict even if browser-local replay succeeds.
+ await page.locator('#loadreplay').setInputFiles({name:'spindle-run.json',mimeType:'application/json',buffer:Buffer.from(source)});
+ await wait(()=>document.querySelector('#notice').textContent.includes('Local run verified'));
+ await page.click('#playreplay');await wait(()=>document.querySelector('#notice').textContent.includes('Replay finished:'));
+ assert.ok((await page.locator('#notice').textContent()).includes(data.final));
+ assert.match(await page.locator('#chain-progress').textContent(),/Spindle Run complete.*upper line/);
  if(process.env.TEKKSHOT_BROWSER_CAPTURE)await page.screenshot({path:process.env.TEKKSHOT_BROWSER_CAPTURE});
  await page.click('#keyboard');await press('r');await wait(()=>document.querySelector('#chain-progress').textContent.includes('Decks 1/3'));await press('Escape');
- assert.deepEqual(errors,[]);console.log(JSON.stringify({backend:'WebGL (SwiftShader requested)',checkpoints,recordedTicks:replay.total,final:replay.final,pageErrors:errors}));
+ assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({backend:'WebGL (SwiftShader requested)',checkpoints,recordedTicks:data.ticks,final:data.final,browserLocalReplay:'exact pass',crossRuntime:'strict check follows',pageErrors:errors}));
+ const replay=prepareTekkshotPlayback(source,chain);
+ assert.equal(replay.final,data.final);console.log('Independent runtime exact replay PASS');
  await context.close();
 }finally{await browser?.close();server.kill();}
