@@ -14,6 +14,10 @@ export const yard=Object.freeze({
     {id:'right-deck',kind:'platform',pos:[900,24,-2400],size:[340,48,200],color:0x979da4},
     {id:'slide-gate-left',kind:'wall',pos:[-900,80,-350],size:[28,160,420],color:0x758f95},
     {id:'slide-gate-right',kind:'wall',pos:[-620,80,-350],size:[28,160,420],color:0x758f95},
+    // A 24-unit low canopy with a real 4-unit raised threshold, approached
+    // from spawn by moving left. Standing hull height is 32; crouched is 16.
+    {id:'crawl-canopy',kind:'ceiling',pos:[-235,34,300],size:[180,20,160],color:0xbca46c},
+    {id:'crawl-threshold',kind:'platform',pos:[-235,2,300],size:[16,4,160],color:0x9c966e},
     {id:'coyote-deck',kind:'platform',pos:[900,24,-650],size:[300,48,260],color:0xbca46c},
     // A ground-accessible raised inspection deck feeds a real wall departure.
     // Separate from the main sprint lane; no trigger, teleport, or invisible aid.

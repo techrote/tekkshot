@@ -14,7 +14,7 @@ try{
  await page.goto(origin+'/tekkshot.html?renderer=webgl');
  await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:20000});
  assert.match(await page.locator('#notice').textContent(),/Backend: webgl/i);
- const version=await page.locator('#identity').textContent();assert.match(version,/tekkshot-movement-4/);
+ const version=await page.locator('#identity').textContent();assert.match(version,/tekkshot-movement-5/);
  await page.click('#keyboard');await page.keyboard.down('w');
  await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>=249);
  const normal=Number(await page.locator('#speed').textContent());

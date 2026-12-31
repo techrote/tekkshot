@@ -1,0 +1,40 @@
+// Actual keyboard entry/recording through the public lab UI. No simulation hooks.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import {yard} from './tekkshot-yard.mjs';
+import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
+import {verifyTekkshotReplay} from './tekkshot-replay.mjs';
+const server=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'0'},stdio:['ignore','pipe','inherit']});
+let browser;
+try{
+ const [ready]=await once(server.stdout,'data'),origin=String(ready).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];assert.ok(origin);
+ browser=await chromium.launch({headless:true,executablePath:process.env.TEKKSHOT_BROWSER||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const context=await browser.newContext({viewport:{width:960,height:640},acceptDownloads:true}),page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+ await page.goto(origin+'/tekkshot.html?renderer=webgl');
+ await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,{timeout:20000});
+ assert.match(await page.locator('#notice').textContent(),/Backend: webgl/i);
+ assert.match(await page.locator('#identity').textContent(),/tekkshot-movement-5 .*tekkshot1-/);
+ const readX=async()=>Number((await page.locator('#position').textContent()).split(' ')[1].replace(',',''));
+ const waitX=async(x)=>page.waitForFunction(x=>Number(document.querySelector('#position').textContent.split(' ')[1].replace(',',''))<=x,x,{timeout:10000});
+ await page.click('#keyboard');await page.keyboard.down('a');await waitX(-128);
+ await page.waitForTimeout(350);const standing=await readX();assert.ok(standing>-130&&standing<=-128);
+ await page.keyboard.down('v');await waitX(-210);await page.waitForTimeout(350);const crouched=await readX();assert.ok(crouched>-212&&crouched<=-210);
+ assert.match(await page.locator('#drive').textContent(),/CROUCHED/);
+ await page.keyboard.press('Space');await page.waitForFunction(()=>/Crouch hop|Coyote jump/.test(document.querySelector('#launch').textContent));
+ await waitX(-250);await page.keyboard.up('v');await page.waitForFunction(()=>document.querySelector('#drive').textContent.includes('CROUCHED (ceiling)'));
+ await waitX(-347);await page.waitForFunction(()=>!document.querySelector('#drive').textContent.includes('CROUCHED'));
+ const exit=await readX();await page.keyboard.up('a');await page.keyboard.press('Escape');
+ assert.equal(await page.locator('#menu').isVisible(),true);
+ const [download]=await Promise.all([page.waitForEvent('download'),page.click('#savereplay')]);
+ const raw=await readFile(await download.path(),'utf8'),data=JSON.parse(raw);
+ const result=verifyTekkshotReplay(data,yard,{hz:66,launch:0,tekkshotProfile:TEKKSHOT_DEFAULT});
+ assert.equal(result.ticks,data.ticks);assert.equal(result.final,data.final);
+ assert.ok(data.frames.some(f=>f[5]&32));assert.ok(data.frames.some(f=>f[5]&1));
+ assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({backend:'WebGL (forced software SwiftShader request)',standing,crouched,exit,ticks:result.ticks,identity:result.identity.key,replayVerified:true,pageErrors:errors}));
+ await context.close();
+}finally{await browser?.close();server.kill();}

@@ -1,8 +1,8 @@
 import {accelerate,groundFriction} from './physics.mjs';
 import {dot,scale,add,normalize} from './collision.mjs';
 
-export const TEKKSHOT_MOVEMENT_VERSION='tekkshot-movement-4';
-export const TEKKSHOT_DEFAULT=Object.freeze({sr50HeadingLock:false,autoBhop:true,jumpBufferSeconds:.12,launchGain:.8,launchHorizontalMax:100,launchVerticalMax:40,approachSeconds:.12,airAssist:.8,slideImpulse:35,slideFriction:.2,bulletMinSpeed:350,bulletBlend:1,coyoteSeconds:.09,wallFallSpeed:180,wallGravity:.35,rocketImpulse:180,rocketCooldown:.32,rocketProjectionCap:650,glideGravity:.18,glideFallSpeed:90});
+export const TEKKSHOT_MOVEMENT_VERSION='tekkshot-movement-5';
+export const TEKKSHOT_DEFAULT=Object.freeze({sr50HeadingLock:false,autoBhop:true,jumpBufferSeconds:.12,launchGain:.8,launchHorizontalMax:100,launchVerticalMax:40,approachSeconds:.12,airAssist:.8,slideImpulse:35,slideFriction:.2,bulletMinSpeed:350,bulletBlend:1,coyoteSeconds:.09,crouchHalfHeight:8,wallFallSpeed:180,wallGravity:.35,rocketImpulse:180,rocketCooldown:.32,rocketProjectionCap:650,glideGravity:.18,glideFallSpeed:90});
 const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 
 /** A separate, strictly validated identity. The inherited movement profile is not reinterpreted. */
@@ -12,7 +12,7 @@ export function validateTekkshotProfile(value) {
   for(const name of ['sr50HeadingLock','autoBhop']){
     if(typeof value[name]!=='boolean')throw Error('Invalid Tekkshot option: '+name);result[name]=value[name];
   }
-  for(const [name,lo,hi] of [['jumpBufferSeconds',0,.3],['launchGain',0,2],['launchHorizontalMax',0,200],['launchVerticalMax',0,100],['approachSeconds',.05,.5],['airAssist',0,1],['slideImpulse',0,100],['slideFriction',0,1],['bulletMinSpeed',0,700],['bulletBlend',0,1],['coyoteSeconds',0,.2],['wallFallSpeed',60,600],['wallGravity',.1,1],['rocketImpulse',0,350],['rocketCooldown',.15,2],['rocketProjectionCap',250,1200],['glideGravity',.05,1],['glideFallSpeed',40,400]]){
+  for(const [name,lo,hi] of [['jumpBufferSeconds',0,.3],['launchGain',0,2],['launchHorizontalMax',0,200],['launchVerticalMax',0,100],['approachSeconds',.05,.5],['airAssist',0,1],['slideImpulse',0,100],['slideFriction',0,1],['bulletMinSpeed',0,700],['bulletBlend',0,1],['coyoteSeconds',0,.2],['crouchHalfHeight',8,16],['wallFallSpeed',60,600],['wallGravity',.1,1],['rocketImpulse',0,350],['rocketCooldown',.15,2],['rocketProjectionCap',250,1200],['glideGravity',.05,1],['glideFallSpeed',40,400]]){
     if(!Number.isFinite(value[name])||value[name]<lo||value[name]>hi)throw Error('Invalid Tekkshot option: '+name);result[name]=value[name];
   }
   return Object.freeze(result);

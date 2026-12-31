@@ -13,7 +13,7 @@
 </section>
 <div class="crosshair" aria-hidden="true">+</div>
 <section id="menu" aria-label="Movement settings">
- <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: approach-powered jump, buffered landings, permissive airstrafe, directional slide, aim-directed bullet jump and contact-guided wallslide. Hold Q to glide; tap E for directional airborne rocket correction. Sump Junction city is playable; combat remains future work.</p>
+ <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: approach-powered jump, buffered landings, permissive airstrafe, directional slide, aim-directed bullet jump, contact-guided wallslide and physical crouch-hop. Hold Q to glide; tap E for directional airborne rocket correction. Sump Junction city is playable; combat remains future work.</p>
  <div class="form">
  <label>Profile <select id="profile"><option value="tekkshot">Tekkshot / assisted landing</option><option value="classic">Classic donor (same yard)</option></select></label>
  <label>Simulation <select id="hz"><option>66</option><option>100</option></select> Hz</label>
@@ -33,13 +33,15 @@
  <label>Rocket interval (s) <input id="rocketcooldown" type="number" min=".15" max="2" step=".01" value=".32"></label>
  <label>Rocket forward cap <input id="rocketcap" type="number" min="250" max="1200" step="25" value="650"></label>
  <label>Wallslide gravity scale <input id="wallgravity" type="number" min=".1" max="1" step=".05" value=".35"></label>
+ <label>Coyote window (s) <input id="coyote" type="number" min="0" max=".2" step=".01" value=".09"></label>
+ <label>Crouched half-height <input id="crouchheight" type="number" min="8" max="16" step="1" value="8"></label>
  <label>Wallslide descent target <input id="wallfall" type="number" min="60" max="600" step="10" value="180"></label>
  <label>Glide gravity scale <input id="glidegravity" type="number" min=".05" max="1" step=".01" value=".18"></label>
  <label>Glide descent target <input id="glidefall" type="number" min="40" max="400" step="10" value="90"></label>
  </div>
- <p><kbd>W A S D</kbd> steer &nbsp; <kbd>Shift</kbd> SR50 modifier &nbsp; <kbd>Ctrl or alternate C/X</kbd> directional slide / wallslide &nbsp; <kbd>Ctrl or C/X + Space</kbd> bullet jump &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>E</kbd> airborne rocket &nbsp; <kbd>Q</kbd> glide &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> pause</p>
- <p class="hint">Try W then W+D, then W+D+Shift, holding until speed stabilises. Turn gently during your run-up and jump. Reverse/side braking and broad approach alignment affect actual speed. Aim up then Ctrl+Space; slide with C+W (safe in browser tabs) and release to brake. Ctrl+W may close a tab unless fullscreen gaming controls are granted. Escape returns to the menu and releases capture. Left paired rails mark a slide lane; the right raised deck and tall wall allow edge and wall practice. While descending, hold C and steer diagonally into a real wall to keep your tangent motion and slow your fall; leave its edge or release C to fall normally.</p>
- <p><a id="maplink" href="?map=city">Explore Sump Junction</a></p><button id="play" disabled>Enter yard (mouse capture)</button><button id="keyboard" disabled>Keyboard-only entry</button>
+ <p><kbd>W A S D</kbd> steer &nbsp; <kbd>Shift</kbd> SR50 modifier &nbsp; <kbd>Ctrl or alternate C/X</kbd> directional slide / wallslide &nbsp; <kbd>Ctrl or C/X + Space</kbd> bullet jump &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>V</kbd> crouch (hold) &nbsp; <kbd>V + Space</kbd> crouch-hop &nbsp; <kbd>E</kbd> airborne rocket &nbsp; <kbd>Q</kbd> glide &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>Esc</kbd> pause</p>
+ <p class="hint">Try W then W+D, then W+D+Shift, holding until speed stabilises. Turn gently during your run-up and jump. Reverse/side braking and broad approach alignment affect actual speed. Aim up then Ctrl+Space; slide with C+W (safe in browser tabs) and release to brake. Ctrl+W may close a tab unless fullscreen gaming controls are granted. Escape returns to the menu and releases capture. Left paired rails mark a slide lane; the low yellow inspection canopy left of spawn can only be passed under crouched. Hold V and hop under low clearance; standing waits until space is free. The right raised deck and tall wall allow edge and wall practice. While descending, hold C and steer diagonally into a real wall to keep your tangent motion and slow your fall; leave its edge or release C to fall normally.</p>
+ <p><a id="maplink" href="?map=city">Explore Sump Junction</a></p><button id="play" disabled>Enter yard (mouse capture)</button><button id="keyboard" disabled>Keyboard-only entry</button> <button id="savereplay" disabled>Export local input run</button>
  <p id="notice" role="status">Initializing renderer...</p>
 </section>
 <footer id="footer">Movement lab, not a finished game. <a href="index.html">Classic courses unchanged.</a></footer>

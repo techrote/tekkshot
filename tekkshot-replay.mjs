@@ -1,0 +1,84 @@
+// Separate Tekkshot recording identity; never read/write donor PB or replay storage.
+// The compact input stream is local deterministic evidence, not an anti-cheat system.
+import {createSimulation} from './simulation.mjs';
+import {TEKKSHOT_MOVEMENT_VERSION,validateTekkshotProfile} from './tekkshot-movement.mjs';
+import {canonicalStringify,hashData,captureState} from './replay.mjs';
+import {resolvedTriggerCollation} from './runtime-identity.mjs';
+
+export const TEKKSHOT_REPLAY_LIMITS=Object.freeze({seconds:300,bytes:3_000_000});
+const actions=['jump','sr50','ctrl','rocket','glide','crouch'];
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function descriptor(scene,settings){
+ if(settings.physicsVersion!==TEKKSHOT_MOVEMENT_VERSION)throw Error('Tekkshot recording requires current Tekkshot physics');
+ return {physicsVersion:settings.physicsVersion,hz:settings.hz,launch:settings.launch,gravity:settings.gravity,killY:settings.killY,
+  profile:validateTekkshotProfile(settings.tekkshotProfile),...(settings.movementProfile?{movementProfile:settings.movementProfile}:{}),
+  sceneHash:hashData(scene),triggerCollation:resolvedTriggerCollation()};
+}
+export function tekkshotIdentity(scene,settings){
+ const d=descriptor(scene,settings);return {...d,key:'tekkshot1-'+hashData(d)};
+}
+const stateHash=s=>hashData({...captureState(s),surface:s.surface,normal:s.normal,gravityScale:s.gravityScale,
+ checkpoint:s.checkpoint,halfHeight:s.tekkshotHalfHeight,crouched:s.tekkshotCrouched,standBlocked:s.tekkshotStandBlocked,
+ action:s.tekkshotAction,wall:s.tekkshotWall,events:s.events});
+function packed(i,s,clear){
+ const axis=n=>clamp(Number(n)||0,-1,1);
+ const yaw=Number.isFinite(i.yaw)?i.yaw:s.yaw,pitch=Number.isFinite(i.pitch)?clamp(i.pitch,-1.5,1.5):s.pitch;
+ if(Math.abs(yaw)>1e9)throw Error('Replay view outside portable bounds');
+ return [axis(i.forward),axis(i.strafe),yaw,pitch,actions.reduce((b,k,n)=>b|(i[k]?1<<n:0),0),clear?1:0];
+}
+function unpack(f){
+ const [,forward,strafe,yaw,pitch,flags]=f;
+ return {forward,strafe,yaw,pitch,...Object.fromEntries(actions.map((k,i)=>[k,Boolean(flags&(1<<i))]))};
+}
+export function createTekkshotRun(scene,options){
+ const sim=createSimulation(scene,options),identity=tekkshotIdentity(scene,sim.settings);
+ const frames=[],checks=[];let pendingClear=false,ticks=0,final=null,complete=true;
+ return {sim,identity,
+  clearInput(){sim.clearTekkshotInput();pendingClear=true;},
+  step(input={}){
+   if(sim.state.done)return sim.state;
+   const data=packed(input,sim.state,pendingClear);pendingClear=false;
+   const state=sim.step(unpack([1,...data]));
+   if(!complete)return state;
+   if(ticks>=sim.settings.hz*TEKKSHOT_REPLAY_LIMITS.seconds){complete=false;return state;}
+   const prev=frames.at(-1);
+   if(prev&&!data[5]&&data.every((x,n)=>x===prev[n+1]))prev[0]++;
+   else frames.push([1,...data]);
+   ticks++;final=stateHash(state);
+   if(ticks%sim.settings.hz===0)checks.push([ticks,final]);
+   return state;
+  },
+  exportReplay(){
+   const replay={format:'tekkshot-input-run',version:1,identity:structuredClone(identity),ticks,frames:frames.map(f=>[...f]),checks:checks.map(c=>[...c]),final,complete};
+   if(!ticks)throw Error('Record at least one simulation tick before exporting');
+   if(!complete)throw Error('Recording exceeded its portable duration limit');
+   if(JSON.stringify(replay).length>TEKKSHOT_REPLAY_LIMITS.bytes)throw Error('Recording exceeded its portable byte limit');
+   return replay;
+  }
+ };
+}
+export function verifyTekkshotReplay(source,scene,options){
+ const encoded=typeof source==='string'?source:JSON.stringify(source);
+ if(typeof encoded!=='string'||encoded.length>TEKKSHOT_REPLAY_LIMITS.bytes)throw Error('Tekkshot replay size limit');
+ const r=JSON.parse(encoded),sim=createSimulation(scene,options),identity=tekkshotIdentity(scene,sim.settings);
+ if(!r||r.format!=='tekkshot-input-run'||r.version!==1||r.complete!==true||canonicalStringify(r.identity)!==canonicalStringify(identity))throw Error('Tekkshot replay identity mismatch');
+ if(!Number.isInteger(r.ticks)||r.ticks<1||r.ticks>identity.hz*TEKKSHOT_REPLAY_LIMITS.seconds||!Array.isArray(r.frames)||r.frames.length<1||r.frames.length>r.ticks||!Array.isArray(r.checks)||r.checks.length!==Math.floor(r.ticks/identity.hz)||typeof r.final!=='string'||!/^[a-f0-9]{16}$/.test(r.final))throw Error('Invalid Tekkshot replay duration or checks');
+ let total=0;
+ for(const f of r.frames){
+  if(!Array.isArray(f)||f.length!==7||!f.every(Number.isFinite)||!Number.isInteger(f[0])||f[0]<1||Math.abs(f[1])>1||Math.abs(f[2])>1||Math.abs(f[3])>1e9||Math.abs(f[4])>1.5||!Number.isInteger(f[5])||f[5]<0||f[5]>=(1<<actions.length)||![0,1].includes(f[6])||(f[6]&&f[0]!==1))throw Error('Invalid Tekkshot input frame');
+  total+=f[0];if(total>r.ticks)throw Error('Tekkshot input count exceeds duration');
+ }
+ if(total!==r.ticks)throw Error('Tekkshot input count differs from duration');
+ for(let i=0;i<r.checks.length;i++)if(!Array.isArray(r.checks[i])||r.checks[i].length!==2||r.checks[i][0]!==identity.hz*(i+1)||!(/^[a-f0-9]{16}$/).test(r.checks[i][1]))throw Error('Invalid Tekkshot checkpoint');
+ for(const f of r.frames){
+  if(f[6])sim.clearTekkshotInput();
+  const data=unpack(f);
+  for(let j=0;j<f[0];j++){
+   if(sim.state.done)throw Error('Tekkshot inputs continue after terminal state');
+   sim.step(data);
+   if(sim.state.tick%identity.hz===0&&stateHash(sim.state)!==r.checks[sim.state.tick/identity.hz-1][1])throw Error('Tekkshot replay diverged at tick '+sim.state.tick);
+  }
+ }
+ if(stateHash(sim.state)!==r.final)throw Error('Tekkshot replay final state diverged');
+ return {ticks:r.ticks,final:stateHash(sim.state),state:sim.state,identity};
+}

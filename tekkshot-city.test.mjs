@@ -4,6 +4,7 @@ import {createSimulation,compileCollisionWorld} from './simulation.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
 import {city,cityWaypoints,cityChunks} from './tekkshot-city.mjs';
 import {MARKET_CHUNK,buildMarketChunk,validateMarketChunk} from './tekkshot-city-market.mjs';
+import {RELAY_CHUNKS,buildRelayChunk,buildRelayWalk} from './tekkshot-city-relay.mjs';
 const horizontal=v=>Math.hypot(v[0],v[2]);
 
 test('shared collision scene owns every structural descriptor and decorative parts stay explicitly visual-only',()=>{
@@ -15,7 +16,7 @@ test('shared collision scene owns every structural descriptor and decorative par
   assert.ok(Number.isInteger(object.color));
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
- assert.equal(world.triangles,18);
+ assert.equal(world.triangles,26);
  assert.ok(world.records.length<150,'detail kit must not inflate broadphase');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
@@ -23,18 +24,18 @@ test('shared collision scene owns every structural descriptor and decorative par
 
 // A deterministic test driver applies ordinary movement and camera input.
 // No state writes, teleports, hidden forces, or live game autorouting.
-function witness(hz,points,scene=city){
+function witness(hz,points,scene=city,slowAfter=Infinity){
  const sim=createSimulation(scene,{hz,tekkshotProfile:TEKKSHOT_DEFAULT});
  let maxY=-Infinity,peak=0,contactBudget=0;const legs=[];
  function step(input){
   sim.step(input);maxY=Math.max(maxY,sim.state.position[1]);peak=Math.max(peak,horizontal(sim.state.velocity));
   contactBudget+=sim.state.metrics.budgetHits;
  }
- for(const [x,z] of points.slice(1)){
+ for(const [leg,[x,z]] of points.slice(1).entries()){
   let i=0;for(;i<17*hz;i++){
    let [px,,pz]=sim.state.position;
    if(Math.hypot(x-px,z-pz)<24)break;
-   step({forward:1,yaw:Math.atan2(px-x,pz-z)});
+   step({forward:leg>=slowAfter ? .45 : 1,yaw:Math.atan2(px-x,pz-z)});
   }
   for(let j=0;j<Math.ceil(.55*hz);j++)step({});
   const p=sim.state.position;
@@ -97,5 +98,48 @@ for(const hz of [66,100]){
   const modified={...city,objects:[...city.objects.filter(o=>!o.id.startsWith('market-exchange-')),...buildMarketChunk(spec).objects]};
   const changed=witness(hz,cityWaypoints.exchangeEast.slice(0,5),modified);clean(changed);
   assert.equal(changed.legs.at(-1).reached,false);assert.ok(changed.legs.at(-1).position[0]<260);
+ });
+}
+
+test('Relay two local source chunks have a flush physical seam and deterministic portable geometry',()=>{
+ const copy=JSON.parse(JSON.stringify(RELAY_CHUNKS)),original=buildRelayWalk();
+ assert.deepEqual(cityChunks.slice(1),RELAY_CHUNKS);
+ assert.deepEqual(buildRelayWalk(copy),original);
+ const translated=copy.map(r=>({...r,origin:[r.origin[0]-300,r.origin[1]+5,r.origin[2]+700]}));
+ const moved=buildRelayWalk(translated);
+ assert.deepEqual(moved.landmarks.seam,[original.landmarks.seam[0]-300,original.landmarks.seam[1]+5,original.landmarks.seam[2]+700]);
+ for(const [i,o] of original.objects.entries()){
+  const other=moved.objects[i];assert.equal(o.id,other.id);
+  if(o.pos)assert.deepEqual(other.pos,[o.pos[0]-300,o.pos[1]+5,o.pos[2]+700]);
+  if(o.triangles)assert.deepEqual(other.triangles,o.triangles.map(t=>t.map(p=>[p[0]-300,p[1]+5,p[2]+700])));
+ }
+ copy[1].origin[2]+=2;
+ assert.throws(()=>buildRelayWalk(copy),/seam/);
+ assert.throws(()=>buildRelayChunk({...copy[0],deckY:90}),/envelope/);
+});
+for(const hz of [66,100]){
+ test(hz+' Hz Relay physical upper transfer from the existing east street',()=>{
+  const r=witness(hz,cityWaypoints.relayDeck,city,3);clean(r);
+  console.log(JSON.stringify({hz,route:'relayDeck',peak:+r.peak.toFixed(2),maxY:+r.maxY.toFixed(2),legs:r.legs}));
+  assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));
+  assert.ok(r.peak>=249);
+  for(const i of [3,4,5])assert.ok(Math.abs(r.legs[i].position[1]-86)<.1,JSON.stringify(r));
+  assert.ok(r.legs[3].position[2]<-590 && r.legs[5].position[2]>-550,JSON.stringify(r));
+  assert.ok(r.legs[6].position[1]<17);
+ });
+ test(hz+' Hz Relay ground aisle remains open beneath the same structural seam',()=>{
+  const r=witness(hz,cityWaypoints.relayUnder);clean(r);
+  console.log(JSON.stringify({hz,route:'relayUnder',maxY:+r.maxY.toFixed(2),legs:r.legs}));
+  assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));
+  assert.ok(r.maxY<17);
+  assert.ok(r.legs[2].position[0]<820);
+ });
+ test(hz+' Hz Removing the south chunk physically loses the deck instead of a scripted transfer',()=>{
+  const scene={...city,objects:city.objects.filter(o=>!o.id.startsWith('relay-south-'))};
+  const r=witness(hz,cityWaypoints.relayDeck.slice(0,7),scene,3);clean(r);
+  console.log(JSON.stringify({hz,route:'relayMissing',maxY:+r.maxY.toFixed(2),legs:r.legs}));
+  assert.ok(r.legs.every(l=>l.reached&&l.distance<70));
+  assert.ok(Math.abs(r.legs[3].position[1]-86)<.1);
+  assert.ok(r.legs.at(-1).position[1]<17,JSON.stringify(r));
  });
 }

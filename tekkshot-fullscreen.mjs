@@ -1,5 +1,5 @@
 // Optional, user-requested fullscreen controls; never acquires outside fullscreen.
-export const GAME_KEYS=Object.freeze(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ControlLeft','ControlRight','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyC','KeyX','KeyR','KeyE','KeyQ']);
+export const GAME_KEYS=Object.freeze(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ControlLeft','ControlRight','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyC','KeyX','KeyR','KeyE','KeyQ','KeyV']);
 export function createFullscreenControls(doc,keyboard){
   const root=doc.documentElement;
   let generation=0,owned=false,pending=false;
