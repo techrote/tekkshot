@@ -5,6 +5,7 @@ import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
 import {city,cityWaypoints,cityChunks} from './tekkshot-city.mjs';
 import {MARKET_CHUNK,buildMarketChunk,validateMarketChunk} from './tekkshot-city-market.mjs';
 import {RELAY_CHUNKS,buildRelayChunk,buildRelayWalk} from './tekkshot-city-relay.mjs';
+import {RAIL_CHUNKS,buildRailCourt,buildRailChunk} from './tekkshot-city-rail.mjs';
 const horizontal=v=>Math.hypot(v[0],v[2]);
 
 test('shared collision scene owns every structural descriptor and decorative parts stay explicitly visual-only',()=>{
@@ -103,7 +104,7 @@ for(const hz of [66,100]){
 
 test('Relay two local source chunks have a flush physical seam and deterministic portable geometry',()=>{
  const copy=JSON.parse(JSON.stringify(RELAY_CHUNKS)),original=buildRelayWalk();
- assert.deepEqual(cityChunks.slice(1),RELAY_CHUNKS);
+ assert.deepEqual(cityChunks.slice(1,3),RELAY_CHUNKS);
  assert.deepEqual(buildRelayWalk(copy),original);
  const translated=copy.map(r=>({...r,origin:[r.origin[0]-300,r.origin[1]+5,r.origin[2]+700]}));
  const moved=buildRelayWalk(translated);
@@ -141,5 +142,30 @@ for(const hz of [66,100]){
   assert.ok(r.legs.every(l=>l.reached&&l.distance<70));
   assert.ok(Math.abs(r.legs[3].position[1]-86)<.1);
   assert.ok(r.legs.at(-1).position[1]<17,JSON.stringify(r));
+ });
+}
+
+test('Rail court independently editable seam and translation',()=>{
+ const copy=JSON.parse(JSON.stringify(RAIL_CHUNKS)),original=buildRailCourt();
+ assert.deepEqual(cityChunks.slice(3),RAIL_CHUNKS);
+ assert.deepEqual(buildRailCourt(copy),original);
+ const moved=buildRailCourt(copy.map(s=>({...s,origin:[s.origin[0]+10,s.origin[1]+3,s.origin[2]-40]})));
+ for(const [i,o] of original.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+10,o.pos[1]+3,o.pos[2]-40]);
+ copy[1].origin[2]++;
+ assert.throws(()=>buildRailCourt(copy),/seam/);
+ assert.throws(()=>buildRailChunk({...copy[1],crossing:10}),/envelope/);
+});
+for(const hz of [66,100]){
+ for(const route of ['railThrough','railCross'])test(hz+' Hz '+route+' physically uses the rail court',()=>{
+  const r=witness(hz,cityWaypoints[route],city,1);clean(r);
+  assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));assert.ok(r.maxY<17,JSON.stringify(r));
+  console.log(JSON.stringify({hz,route,maxY:r.maxY,legs:r.legs}));
+ });
+ test(hz+' Hz rail blocks approach away from crossing, negative control',()=>{
+  const r=witness(hz,cityWaypoints.railBlocked,city,1);clean(r);
+  assert.equal(r.legs.at(-1).reached,false,JSON.stringify(r));
+  const absent={...city,objects:city.objects.filter(o=>!o.id.startsWith('rail-north-'))};
+  const c=witness(hz,cityWaypoints.railBlocked,absent,1);clean(c);
+  assert.equal(c.legs.at(-1).reached,true,JSON.stringify(c));
  });
 }

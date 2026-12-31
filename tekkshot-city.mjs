@@ -4,7 +4,8 @@
  */
 import {MARKET_CHUNK,buildMarketChunk} from './tekkshot-city-market.mjs';
 import {RELAY_CHUNKS,buildRelayWalk} from './tekkshot-city-relay.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-relay-v3';
+import {RAIL_CHUNKS,buildRailCourt} from './tekkshot-city-rail.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-rail-v4';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -151,7 +152,10 @@ const e=exchange.landmarks;
 const relay=buildRelayWalk();
 objects.push(...relay.objects);
 const r=relay.landmarks, xz=p=>[p[0],p[2]];
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS]);
+const rail=buildRailCourt();
+objects.push(...rail.objects);
+const q=rail.landmarks;
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
@@ -162,6 +166,9 @@ export const cityWaypoints=Object.freeze({
  exchangeMezzanine:[[-950,850],[0,850],[0,430],e.west,e.mezzanineApproach,e.mezzanineFoot,e.mezzanineTop,e.mezzanineFoot,e.center,e.east],
  relayDeck:[[-950,850],[950,850],[950,-825],xz(r.northApproach),xz(r.northDeck),xz(r.seam),xz(r.southDeck),xz(r.southApproach),[950,-300]],
  relayUnder:[[-950,850],[950,850],[950,-570],[787,-570],[950,-570]],
+ railThrough:[[-950,850],[-950,-700],xz(q.entrance),xz(q.north),xz(q.seam),xz(q.south),[-1115,-300],[-950,-300]],
+ railCross:[[-950,850],[-950,-500],xz(q.seam),[-950,-500]],
+ railBlocked:[[-950,850],[-950,-580],xz(q.north)],
  exchangeBlocked:[[-950,850],[0,850],[0,560],[390,560]],
  blocked:[[-950,850],[-600,850],[-600,500]]
 });
