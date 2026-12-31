@@ -19,7 +19,8 @@ import {EXCITER_CHUNK,buildExciterHall} from './tekkshot-city-exciter.mjs';
 import {buildCitySignage} from './tekkshot-city-signage.mjs';
 import {buildCoolingWheel} from './tekkshot-city-cooling-wheel.mjs';
 import {SOUTH_MANIFOLD_CHUNK,buildSouthManifold} from './tekkshot-city-south-manifold.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-south-manifold-v18';
+import {RIVET_HOLLOW_CHUNK,buildRivetHollow} from './tekkshot-city-rivet-hollow.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-rivet-hollow-v19';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -189,7 +190,8 @@ const exciter=buildExciterHall();objects.push(...exciter.objects);const ex=excit
 objects.push(...buildCitySignage(objects));
 objects.push(...buildCoolingWheel(objects));
 const southManifold=buildSouthManifold();objects.push(...southManifold.objects);const sm=southManifold.landmarks;
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK,SOUTH_MANIFOLD_CHUNK]);
+const rivetHollow=buildRivetHollow();objects.push(...rivetHollow.objects);const rh=rivetHollow.landmarks;
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK,SOUTH_MANIFOLD_CHUNK,RIVET_HOLLOW_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
@@ -237,6 +239,8 @@ export const cityWaypoints=Object.freeze({
  southManifoldThrough:[[-950,850],sm.west,sm.westDeck,sm.junction,sm.eastDeck,sm.east,[-140,850]],
  southManifoldReturn:[[-950,850],sm.west,sm.westDeck,sm.junction,sm.returnLip,sm.returnSlope,sm.return,[-550,850]],
  southManifoldRecovery:[[-950,850],[-550,850],sm.return,sm.returnSlope,sm.returnLip,sm.junction,sm.eastDeck,sm.east,[-140,850]],
+ rivetHollowThrough:[[-950,850],[360,850],rh.west,rh.westMouth,rh.westInside,rh.pocket,rh.eastInside,rh.eastMouth,rh.east,[1020,850]],
+ rivetHollowEscape:[[-950,850],[360,850],rh.west,rh.westInside,rh.pocket,rh.street],
  freightClosed:[[-950,850],[-950,560],[-600,560]],
  kilnFlow:[[-950,850],[-190,850],[-140,900],[-140,1050],[-140,1140],[-100,1190],[0,1205],[100,1190],[140,1140],[140,1050],[140,930],[190,850],[400,850],[950,850]],
  kilnRound:[[-950,850],[-140,850],k.westEntry,k.westBend,k.southMid,k.eastBend,k.eastEntry,[140,850],[950,850]],

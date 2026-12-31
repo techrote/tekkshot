@@ -29,7 +29,7 @@ test('shared collision scene owns every structural descriptor and decorative par
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
  assert.equal(world.triangles,84);
- assert.equal(world.records.length,295,'22 net new physical records; detail remains render-only');
+ assert.equal(world.records.length,304,'nine new Rivet Hollow physical records; detail remains render-only');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });
@@ -213,7 +213,7 @@ for(const hz of [66,100]){
 
 test('Settlers local source portable; rejects blocked cross aisles',()=>{
  const spec=JSON.parse(JSON.stringify(SETTLER_CHUNK)),source=buildSettlers();
- assert.equal(cityChunks.at(-10),SETTLER_CHUNK);assert.deepEqual(buildSettlers(spec),source);
+ assert.equal(cityChunks[7],SETTLER_CHUNK);assert.deepEqual(buildSettlers(spec),source);
  const moved=buildSettlers({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);
  spec.vats[1][0]=245;assert.throws(()=>buildSettlers(spec),/clearance/);
@@ -233,7 +233,7 @@ for(const hz of [66,100]){
 
 test('Transfer gallery editable source translates deck, ramps and split consistently',()=>{
  const spec=JSON.parse(JSON.stringify(TRANSFER_CHUNK)),source=buildTransfer();
- assert.equal(cityChunks.at(-9),TRANSFER_CHUNK);assert.deepEqual(buildTransfer(spec),source);
+ assert.equal(cityChunks[8],TRANSFER_CHUNK);assert.deepEqual(buildTransfer(spec),source);
  const moved=buildTransfer({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+50,p[1]+3,p[2]-70])));}
  assert.throws(()=>buildTransfer({...spec,deckY:90}),/envelope/);
@@ -256,7 +256,7 @@ for(const hz of [66,100]){
 }
 
 test('Kiln local descriptor is portable and rejects malformed dimensions',()=>{
- const spec=JSON.parse(JSON.stringify(KILN_CHUNK)),source=buildKiln();assert.equal(cityChunks.at(-8),KILN_CHUNK);assert.deepEqual(buildKiln(spec),source);
+ const spec=JSON.parse(JSON.stringify(KILN_CHUNK)),source=buildKiln();assert.equal(cityChunks[9],KILN_CHUNK);assert.deepEqual(buildKiln(spec),source);
  const moved=buildKiln({...spec,origin:[spec.origin[0]+50,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+50,o.pos[1]+3,o.pos[2]-70]);
  assert.throws(()=>buildKiln({...spec,shaftHeight:12}),/envelope/);
@@ -295,7 +295,7 @@ for(const hz of [66,100])test(hz+' Hz kiln tangents sustain continuous forward m
 });
 
 test('Freightlink source validates exact Cargo seam and translates physical geometry',()=>{
- const spec=JSON.parse(JSON.stringify(FREIGHT_LINK_CHUNK)),source=buildFreightLink();assert.equal(cityChunks.at(-7),FREIGHT_LINK_CHUNK);assert.deepEqual(buildFreightLink(spec),source);
+ const spec=JSON.parse(JSON.stringify(FREIGHT_LINK_CHUNK)),source=buildFreightLink();assert.equal(cityChunks[10],FREIGHT_LINK_CHUNK);assert.deepEqual(buildFreightLink(spec),source);
  const moved=buildFreightLink({...spec,origin:[spec.origin[0]+80,spec.origin[1]+3,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+80,o.pos[1]+3,o.pos[2]-70]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+80,p[1]+3,p[2]-70])));}
  assert.throws(()=>buildFreightLink({...spec,deckY:52}),/seam/);
@@ -340,7 +340,7 @@ for(const hz of [66,100])test(hz+' Hz continuous Freightlink through-curve to no
 });
 
 test('Crossdeck source validates Cargo seam and translates geometry',()=>{
- const spec=JSON.parse(JSON.stringify(CROSSDECK_CHUNK)),source=buildCrossdeck();assert.equal(cityChunks.at(-6),CROSSDECK_CHUNK);assert.deepEqual(buildCrossdeck(spec),source);
+ const spec=JSON.parse(JSON.stringify(CROSSDECK_CHUNK)),source=buildCrossdeck();assert.equal(cityChunks[11],CROSSDECK_CHUNK);assert.deepEqual(buildCrossdeck(spec),source);
  const moved=buildCrossdeck({...spec,origin:[spec.origin[0]+40,spec.origin[1]+3,spec.origin[2]-20]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+40,o.pos[1]+3,o.pos[2]-20]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+40,p[1]+3,p[2]-20])));}
  assert.throws(()=>buildCrossdeck({...spec,deckY:52}),/seam/);
@@ -383,7 +383,7 @@ for(const hz of [66,100])test(hz+' Hz crossdistrict flow stays moving from Freig
 });
 
 test('Kilowatt source roundtrips and translates; imports actual independent raised and level lanes',()=>{
- const spec=JSON.parse(JSON.stringify(KILOWATT_CHUNK)),source=buildKilowatt();assert.equal(cityChunks.at(-5),KILOWATT_CHUNK);assert.deepEqual(buildKilowatt(spec),source);
+ const spec=JSON.parse(JSON.stringify(KILOWATT_CHUNK)),source=buildKilowatt();assert.equal(cityChunks[12],KILOWATT_CHUNK);assert.deepEqual(buildKilowatt(spec),source);
  const moved=buildKilowatt({...spec,origin:[spec.origin[0]+50,spec.origin[1]+6,spec.origin[2]-70]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+50,o.pos[1]+6,o.pos[2]-70]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+50,p[1]+6,p[2]-70])));}
  assert.throws(()=>buildKilowatt({...spec,deckY:70}),/envelope/);
@@ -432,7 +432,7 @@ for(const hz of [66,100])for(const z of [-288,-202])test(hz+' Hz Kilowatt '+z+' 
 });
 
 test('Interlock descriptor roundtrips with real four-way collision geometry',()=>{
- const spec=JSON.parse(JSON.stringify(INTERLOCK_CHUNK)),source=buildInterlock();assert.equal(cityChunks.at(-4),INTERLOCK_CHUNK);assert.deepEqual(buildInterlock(spec),source);
+ const spec=JSON.parse(JSON.stringify(INTERLOCK_CHUNK)),source=buildInterlock();assert.equal(cityChunks[13],INTERLOCK_CHUNK);assert.deepEqual(buildInterlock(spec),source);
  const moved=buildInterlock({...spec,origin:[spec.origin[0]+20,spec.origin[1]+3,spec.origin[2]-40]});
  for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+20,o.pos[1]+3,o.pos[2]-40]);
  assert.throws(()=>buildInterlock({...spec,roofY:16}),/envelope/);
@@ -470,7 +470,7 @@ for(const hz of [66,100])test(hz+' Hz interlock east-west aisle sustains full-sp
 });
 
 test('Fan court editable descriptor roundtrips and matches actual bank geometry',()=>{
- const spec=JSON.parse(JSON.stringify(FANCOURT_CHUNK)),source=buildFanCourt();assert.equal(cityChunks.at(-3),FANCOURT_CHUNK);assert.deepEqual(buildFanCourt(spec),source);
+ const spec=JSON.parse(JSON.stringify(FANCOURT_CHUNK)),source=buildFanCourt();assert.equal(cityChunks[14],FANCOURT_CHUNK);assert.deepEqual(buildFanCourt(spec),source);
  const moved=buildFanCourt({...spec,origin:[spec.origin[0]+40,spec.origin[1]+3,spec.origin[2]-20]});
  for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+40,o.pos[1]+3,o.pos[2]-20]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+40,p[1]+3,p[2]-20])));}
  assert.throws(()=>buildFanCourt({...spec,crestY:120}),/envelope/);
@@ -513,7 +513,7 @@ for(const hz of [66,100])test(hz+' Hz the original sealed smeltery rejects the n
 });
 
 test('Pressyard descriptor roundtrips; exterior shell and route belong to render and collision',()=>{
- const spec=JSON.parse(JSON.stringify(PRESSYARD_CHUNK)),source=buildPressyard();assert.equal(cityChunks.at(-2),PRESSYARD_CHUNK);assert.deepEqual(buildPressyard(spec),source);
+ const spec=JSON.parse(JSON.stringify(PRESSYARD_CHUNK)),source=buildPressyard();assert.equal(cityChunks[15],PRESSYARD_CHUNK);assert.deepEqual(buildPressyard(spec),source);
  const moved=buildPressyard({...spec,origin:[spec.origin[0]+20,spec.origin[1]+4,spec.origin[2]-12]});
  for(const [i,o] of source.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+20,o.pos[1]+4,o.pos[2]-12]);
  assert.throws(()=>buildPressyard({...spec,roofY:64}),/envelope/);
@@ -566,7 +566,7 @@ for(const hz of [66,100])test(hz+' Hz Pressyard single jump vaults solid press b
 
 test('Exciter Hall is an editable local chunk with a physical inspection lip at the Kilowatt seam',()=>{
  const spec=JSON.parse(JSON.stringify(EXCITER_CHUNK)),source=buildExciterHall();
- assert.equal(cityChunks.at(-1),EXCITER_CHUNK);
+ assert.equal(cityChunks[16],EXCITER_CHUNK);
  assert.deepEqual(buildExciterHall(spec),source);
  const offset=[37,6,-100],moved=buildExciterHall({...spec,origin:spec.origin.map((n,i)=>n+offset[i])});
  for(const [i,o] of source.objects.entries()){

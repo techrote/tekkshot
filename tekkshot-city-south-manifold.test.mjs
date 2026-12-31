@@ -10,7 +10,7 @@ const bare={...city,objects:city.objects.filter(o=>!o.id.startsWith(prefix))};
 const target=buildSouthManifold();
 const ids=['west-approach','service-deck','east-approach','street-return'].map(s=>prefix+s);
 test('authored local geometry round trip, translated envelope, exactly three real seams',()=>{
- assert.deepEqual(installed,target.objects);assert.equal(cityChunks.at(-1),SOUTH_MANIFOLD_CHUNK);
+ assert.deepEqual(installed,target.objects);assert.equal(cityChunks[17],SOUTH_MANIFOLD_CHUNK);
  assert.deepEqual(buildSouthManifold(JSON.parse(JSON.stringify(SOUTH_MANIFOLD_CHUNK))),target);
  const moved=buildSouthManifold({...SOUTH_MANIFOLD_CHUNK,origin:[-850,0,986]});
  for(let i=0;i<target.objects.length;i++){
