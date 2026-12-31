@@ -4,18 +4,23 @@ import {createTekkshotRun,prepareTekkshotPlayback,TEKKSHOT_REPLAY_LIMITS} from '
 import {TEKKSHOT_PRESETS,TEKKSHOT_SETTINGS_LIMIT,settingsForProfile,parseTekkshotSettings,loadTekkshotSettings,saveTekkshotSettings} from './tekkshot-profiles.mjs';
 import {yard} from './tekkshot-yard.mjs';
 import {city} from './tekkshot-city.mjs';
+import {chain,createChainProgress} from './tekkshot-chain.mjs';
 import {createFullscreenControls} from './tekkshot-fullscreen.mjs';
 import {createWorldRenderer} from './render-world.mjs';
 import {createPresentationBuffer} from './presentation.mjs';
 
 const $=id=>document.getElementById(id);
-const activeMap=new URLSearchParams(location.search).get('map')==='city'?'city':'yard';
-const activeScene=activeMap==='city'?city:yard;
+const requestedMap=new URLSearchParams(location.search).get('map');
+const activeMap=['city','chain'].includes(requestedMap)?requestedMap:'yard';
+const activeScene=activeMap==='city'?city:activeMap==='chain'?chain:yard;
 document.body.dataset.map=activeMap;
-$('location').textContent=activeMap==='city'?' // PRE-ALPHA / SUMP JUNCTION':' // PRE-ALPHA / SWITCHYARD';
-$('maplink').href=activeMap==='city'?'?map=yard':'?map=city';
-$('maplink').textContent=activeMap==='city'?'Return to Switchyard':'Explore Sump Junction';
-let world,sim,recording,playback,loadedRun,settings,presentation,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false;
+$('location').textContent=activeMap==='city'?' // PRE-ALPHA / SUMP JUNCTION':activeMap==='chain'?' // PRE-ALPHA / SPINDLE RUN':' // PRE-ALPHA / SWITCHYARD';
+$('maplink').href=activeMap==='yard'?'?map=city':'?map=yard';
+$('maplink').textContent=activeMap==='yard'?'Explore Sump Junction':'Return to Switchyard';
+$('chainlink').hidden=activeMap==='chain';$('chainhint').hidden=$('chain-progress').hidden=activeMap!=='chain';
+// Preserve an explicit renderer selection when changing the practice map.
+if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id of ['maplink','chainlink'])$(id).href+='&renderer=webgl';
+let world,sim,recording,playback,loadedRun,settings,presentation,chainProgress,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false;
 const pressed=new Set(),sensitivity=.0025;
 let importRevision=0;
 const fields={lock:"sr50HeadingLock",auto:"autoBhop",buffer:"jumpBufferSeconds",coyote:"coyoteSeconds",crouchheight:"crouchHalfHeight",gain:"launchGain",horizontal:"launchHorizontalMax",vertical:"launchVerticalMax",airassist:"airAssist",bulletmin:"bulletMinSpeed",bulletblend:"bulletBlend",rocketimpulse:"rocketImpulse",rocketcooldown:"rocketCooldown",rocketcap:"rocketProjectionCap",wallgravity:"wallGravity",wallfall:"wallFallSpeed",glidegravity:"glideGravity",glidefall:"glideFallSpeed"};
@@ -48,6 +53,7 @@ function newSimulation(){
   initPresentation();
 }
 function initPresentation(){
+  chainProgress=activeMap==='chain'?createChainProgress():null;
   presentation=createPresentationBuffer(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=false;pressed.clear();
   $('launch').textContent='No launch recorded';updateHUD();
 }
@@ -80,6 +86,8 @@ function updateHUD(){
   if(s.tekkshotAction)$('drive').textContent+=' / '+s.tekkshotAction;
   if(s.tekkshotWall)$('drive').textContent+=' @ '+s.tekkshotWall.id+' / n '+s.tekkshotWall.normal.map(x=>x.toFixed(1)).join(',');
   $('position').textContent='XYZ '+s.position.map(x=>x.toFixed(1)).join(', ');
+  $('view').textContent='View '+[s.yaw,s.pitch].map(x=>(x*180/Math.PI).toFixed(1)).join(', ')+'°';
+  if(chainProgress){const r=chainProgress.observe(s);$('chain-progress').textContent=r.interrupted?'Spindle Run interrupted • R to restart':r.completedAt!==null?'Spindle Run complete • '+r.completedAt.toFixed(2)+' s • '+(r.lower?'recovery line':'upper line'):'Decks '+r.decks.length+'/3 • '+(r.decks.at(-1)||'Run-up ahead')+(r.lower?' • lower recovery':'');}
   $('stats').textContent='Tick '+s.tick+' | VY '+s.velocity[1].toFixed(1)+' | Falls '+s.falls;
   $('identity').textContent=sim.settings.physicsVersion+' / '+sim.settings.hz+' Hz'+(recording?' / '+recording.identity.key:playback?' / '+playback.identity.key+' / REPLAY '+playback.ticks+'/'+playback.total:'');
   for(const event of s.events)if(event.type==='rocket')$('launch').textContent='Rocket +'+event.thrust.toFixed(1)+' u/s';

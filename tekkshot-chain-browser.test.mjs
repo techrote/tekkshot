@@ -1,0 +1,64 @@
+// Ordinary keyboard input on the selectable practice map, no state injection.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import {prepareTekkshotPlayback} from './tekkshot-replay.mjs';
+import {chain} from './tekkshot-chain.mjs';
+
+const server=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'0'},stdio:['ignore','pipe','inherit']});
+let browser;
+try{
+ const [ready]=await once(server.stdout,'data'),origin=String(ready).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];assert.ok(origin);
+ browser=await chromium.launch({headless:true,executablePath:process.env.TEKKSHOT_BROWSER||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const context=await browser.newContext({viewport:{width:1100,height:760},acceptDownloads:true}),page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+ await page.goto(origin+'/tekkshot.html?renderer=webgl');
+ await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled,null,{timeout:20000});
+ assert.equal(await page.locator('#chain-progress').isVisible(),false);
+ await page.click('#chainlink');await page.waitForFunction(()=>document.body.dataset.map==='chain'&&!document.querySelector('#keyboard').disabled,null,{timeout:20000});
+ await page.selectOption('#profile','tekkshot');await page.selectOption('#hz','66');await page.click('#keyboard');
+ const wait=async f=>page.waitForFunction(f,null,{timeout:18000});
+ const press=k=>page.keyboard.press(k);
+ const down=async(...keys)=>{for(const k of keys)await page.keyboard.down(k);};
+ const up=async(...keys)=>{for(const k of keys)await page.keyboard.up(k);};
+ const pos=()=>page.locator('#position').textContent();
+ const checkpoints=[];
+ await wait(()=>document.querySelector('#chain-progress').textContent.includes('Decks 1/3'));
+ await down('w','d','Shift');await wait(()=>Number(document.querySelector('#speed').textContent)>340);
+ // Gentle actual curved heading change, not script teleport or hidden sim input.
+ await down('ArrowLeft');await wait(()=>Number(document.querySelector('#view').textContent.match(/View ([\-\d.]+)/)[1])>=43);await up('ArrowLeft');
+ await wait(()=>Number(document.querySelector('#position').textContent.split(', ')[2])<90);
+ await press('Space');await wait(()=>document.querySelector('#launch').textContent.includes('Launch '));
+ checkpoints.push({first:await page.locator('#launch').textContent(),position:await pos()});
+ await up('Shift','d','w');
+ await wait(()=>document.querySelector('#chain-progress').textContent.includes('Decks 2/3')&&document.querySelector('#drive').textContent.startsWith('GROUND'));
+ checkpoints.push({transfer:await pos()});
+ // Look straight along the second gap and aim upward using ordinary arrows.
+ await down('ArrowRight');await wait(()=>Number(document.querySelector('#view').textContent.match(/View ([\-\d.]+)/)[1])<=3);await up('ArrowRight');
+ await down('ArrowUp');await wait(()=>Number(document.querySelector('#view').textContent.split(', ')[1].replace('°',''))>=43);await up('ArrowUp');
+ await down('w','c');await wait(()=>document.querySelector('#drive').textContent.includes('slide'));
+ await wait(()=>Number(document.querySelector('#position').textContent.split(', ')[2])<-500);
+ await press('Space');await wait(()=>document.querySelector('#launch').textContent.includes('Bullet jump'));
+ checkpoints.push({bullet:await page.locator('#launch').textContent(),position:await pos()});
+ await up('c','w');await down('q');
+ await wait(()=>Number(document.querySelector('#stats').textContent.match(/VY ([\-\d.]+)/)[1])<130);
+ await press('e');await wait(()=>document.querySelector('#launch').textContent.startsWith('Rocket '));
+ checkpoints.push({rocket:await page.locator('#launch').textContent(),position:await pos()});
+ await wait(()=>document.querySelector('#drive').textContent.includes('glide'));
+ await wait(()=>document.querySelector('#drive').textContent.startsWith('GROUND'));await up('q');
+ // Land near the forward edge and ensure the actual deck interior is visited.
+ await down('w');
+ await wait(()=>document.querySelector('#chain-progress').textContent.includes('Spindle Run complete'));
+ await up('w');await press('Escape');
+ const result=await page.locator('#chain-progress').textContent();assert.match(result,/upper line/);assert.match(await page.locator('#stats').textContent(),/Falls 0/);
+ checkpoints.push({arrival:await pos(),result});
+ const [download]=await Promise.all([page.waitForEvent('download'),page.click('#savereplay')]);
+ const source=await readFile(await download.path(),'utf8'),replay=prepareTekkshotPlayback(source,chain);
+ assert.ok(replay.total>0);
+ if(process.env.TEKKSHOT_BROWSER_CAPTURE)await page.screenshot({path:process.env.TEKKSHOT_BROWSER_CAPTURE});
+ await page.click('#keyboard');await press('r');await wait(()=>document.querySelector('#chain-progress').textContent.includes('Decks 1/3'));await press('Escape');
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({backend:'WebGL (SwiftShader requested)',checkpoints,recordedTicks:replay.total,final:replay.final,pageErrors:errors}));
+ await context.close();
+}finally{await browser?.close();server.kill();}
