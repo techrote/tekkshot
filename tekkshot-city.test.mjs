@@ -6,6 +6,7 @@ import {city,cityWaypoints,cityChunks} from './tekkshot-city.mjs';
 import {MARKET_CHUNK,buildMarketChunk,validateMarketChunk} from './tekkshot-city-market.mjs';
 import {RELAY_CHUNKS,buildRelayChunk,buildRelayWalk} from './tekkshot-city-relay.mjs';
 import {RAIL_CHUNKS,buildRailCourt,buildRailChunk} from './tekkshot-city-rail.mjs';
+import {DUCT_CHUNKS,buildDuctway,buildDuctChunk} from './tekkshot-city-duct.mjs';
 const horizontal=v=>Math.hypot(v[0],v[2]);
 
 test('shared collision scene owns every structural descriptor and decorative parts stay explicitly visual-only',()=>{
@@ -17,8 +18,8 @@ test('shared collision scene owns every structural descriptor and decorative par
   assert.ok(Number.isInteger(object.color));
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
- assert.equal(world.triangles,26);
- assert.ok(world.records.length<150,'detail kit must not inflate broadphase');
+ assert.equal(world.triangles,34);
+ assert.ok(world.records.length<175,'detail kit must not inflate broadphase');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });
@@ -147,7 +148,7 @@ for(const hz of [66,100]){
 
 test('Rail court independently editable seam and translation',()=>{
  const copy=JSON.parse(JSON.stringify(RAIL_CHUNKS)),original=buildRailCourt();
- assert.deepEqual(cityChunks.slice(3),RAIL_CHUNKS);
+ assert.deepEqual(cityChunks.slice(3,5),RAIL_CHUNKS);
  assert.deepEqual(buildRailCourt(copy),original);
  const moved=buildRailCourt(copy.map(s=>({...s,origin:[s.origin[0]+10,s.origin[1]+3,s.origin[2]-40]})));
  for(const [i,o] of original.objects.entries())assert.deepEqual(moved.objects[i].pos,[o.pos[0]+10,o.pos[1]+3,o.pos[2]-40]);
@@ -167,5 +168,33 @@ for(const hz of [66,100]){
   const absent={...city,objects:city.objects.filter(o=>!o.id.startsWith('rail-north-'))};
   const c=witness(hz,cityWaypoints.railBlocked,absent,1);clean(c);
   assert.equal(c.legs.at(-1).reached,true,JSON.stringify(c));
+ });
+}
+
+
+test('Ductway source records roundtrip, translate solids and ramps and reject a discontinuous seam',()=>{
+ const specs=JSON.parse(JSON.stringify(DUCT_CHUNKS)),source=buildDuctway();
+ assert.deepEqual(cityChunks.slice(5),DUCT_CHUNKS);assert.deepEqual(buildDuctway(specs),source);
+ const moved=buildDuctway(specs.map(s=>({...s,origin:[s.origin[0]+40,s.origin[1]+8,s.origin[2]+60]})));
+ for(const [i,o] of source.objects.entries()){const m=moved.objects[i];if(o.pos)assert.deepEqual(m.pos,[o.pos[0]+40,o.pos[1]+8,o.pos[2]+60]);if(o.triangles)assert.deepEqual(m.triangles,o.triangles.map(t=>t.map(p=>[p[0]+40,p[1]+8,p[2]+60])));}
+ specs[1].origin[0]++;assert.throws(()=>buildDuctway(specs),/seam/);assert.throws(()=>buildDuctChunk({...specs[0],deckY:12}),/envelope/);
+});
+for(const hz of [66,100]){
+ test(hz+' Hz rail court connects to Relay via raised Ductway',()=>{
+  const r=witness(hz,cityWaypoints.ductRelay,city,1);clean(r);
+  console.log(JSON.stringify({hz,route:'ductRelay',maxY:r.maxY,legs:r.legs}));
+  assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));
+  for(const i of [8,9,10])assert.ok(Math.abs(r.legs[i].position[1]-70)<.1,JSON.stringify(r));
+  assert.ok(Math.abs(r.legs[14].position[1]-86)<.1,JSON.stringify(r));
+ });
+ test(hz+' Hz street level remains open under Ductway',()=>{
+  const r=witness(hz,cityWaypoints.ductStreet,city,1);clean(r);console.log(JSON.stringify({hz,route:'ductStreet',maxY:r.maxY,legs:r.legs}));
+  assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));assert.ok(r.maxY<17,JSON.stringify(r));
+ });
+ test(hz+' Hz deleting eastern duct chunk removes elevation instead of a hidden crossing',()=>{
+  const scene={...city,objects:city.objects.filter(o=>!o.id.startsWith('duct-east-'))};
+  const r=witness(hz,cityWaypoints.ductRelay.slice(0,13),scene,1);clean(r);
+  assert.ok(r.legs.every(l=>l.reached&&l.distance<70),JSON.stringify(r));
+  assert.ok(Math.abs(r.legs[8].position[1]-70)<.1,JSON.stringify(r));assert.ok(r.legs[10].position[1]<17,JSON.stringify(r));
  });
 }
