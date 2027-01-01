@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import {createTekkshotRun,prepareTekkshotPlaybackForScenes,TEKKSHOT_REPLAY_LIMITS} from './tekkshot-replay.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
 import {TEKKSHOT_FLIGHT_DEFAULT} from './tekkshot-flight-systems.mjs';
-import {city,condensateCity,switchgearCity,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity} from './tekkshot-city.mjs';
+import {city,filterpressCity,condensateCity,switchgearCity,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity} from './tekkshot-city.mjs';
 import {yard,legacyYard} from './tekkshot-yard.mjs';
 import {chain} from './tekkshot-chain.mjs';
 import {hashData} from './replay.mjs';
 const modern={...TEKKSHOT_DEFAULT,unifiedStance:true,flightSuite:TEKKSHOT_FLIGHT_DEFAULT};
-const cityScenes=[city,condensateCity,switchgearCity,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity];
+const cityScenes=[city,filterpressCity,condensateCity,switchgearCity,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity];
 const fixtures=[...cityScenes.map(scene=>[scene,cityScenes,scene===legacyCity?TEKKSHOT_DEFAULT:modern]),[yard,[yard,legacyYard],modern],[legacyYard,[yard,legacyYard],TEKKSHOT_DEFAULT],[chain,[chain],modern]];
 test('all canonical and historical city scene hashes retain exact identity',()=>{
- assert.deepEqual(cityScenes.map(hashData),['8cf97cfc881a7428','0703e76d93a56fd1','6307ecc52a45cb11','cc18edc8df96115c','bdaff066a55f109a','f96c768da41d1c71','5c1c85c4048dbf30','6ffc951d6eb2b989']);
+ assert.deepEqual(cityScenes.map(hashData),['40cef7f9279ab2b5','8cf97cfc881a7428','0703e76d93a56fd1','6307ecc52a45cb11','cc18edc8df96115c','bdaff066a55f109a','f96c768da41d1c71','5c1c85c4048dbf30','6ffc951d6eb2b989']);
  assert.equal(recuperatorCity.id,recuperatorBrowserV22.id);assert.notEqual(hashData(recuperatorCity),hashData(recuperatorBrowserV22));
 });
 const runFor=(scene,hz,profile)=>{

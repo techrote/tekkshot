@@ -9,7 +9,7 @@ const chunk=buildCondensateOverwalk(),prefix=CONDENSATE_CHUNK.id+'-';
 import {driver,routeWitness} from './tekkshot-city-condensate-witness.mjs';
 
 test('grade-separated native structure extends only v24; exact v23 retained',()=>{
- assert.equal(cityChunks.at(-2),CONDENSATE_CHUNK);
+ assert.equal(cityChunks[23],CONDENSATE_CHUNK);
  assert.equal(hashData(city),'0703e76d93a56fd1');assert.equal(hashData(switchgearCity),'6307ecc52a45cb11');
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),switchgearCity.objects);
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),chunk.objects);

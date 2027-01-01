@@ -15,7 +15,7 @@ const scenes=[city,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity
 const dist=(p,x,z)=>Math.hypot(p[0]-x,p[2]-z);
 const clean=s=>{assert.equal(s.invalid,false);assert.equal(s.falls,0);assert.equal(s.teleports,0);assert.equal(s.metrics.budgetHits,0);};
 test('Recuperator adds only opposed bank faces and ridge supports, retaining exact v21 recording geometry',()=>{
- assert.equal(cityChunks.at(-4),RECUPERATOR_CHUNK);
+ assert.equal(cityChunks[21],RECUPERATOR_CHUNK);
  assert.equal(hashData(counterflowCity),'f96c768da41d1c71');
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),chunk.objects);
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),counterflowCity.objects);

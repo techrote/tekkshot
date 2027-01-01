@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,condensateCity,cityChunks,cityWaypoints} from './tekkshot-city.mjs';
+import {filterpressCity as city,condensateCity,cityChunks,cityWaypoints} from './tekkshot-city.mjs';
 import {FILTERPRESS_CHUNK,buildFilterPressArcade} from './tekkshot-city-filterpress.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
 import {hashData} from './replay.mjs';
@@ -8,7 +8,7 @@ import {prepareTekkshotPlaybackForScenes} from './tekkshot-replay.mjs';
 import {driver,routeWitness} from './tekkshot-city-condensate-witness.mjs';
 const chunk=buildFilterPressArcade(),p=chunk.landmarks,prefix=FILTERPRESS_CHUNK.id+'-';
 test('press arcade is additive; canonical v24 and native structure are retained',()=>{
- assert.equal(cityChunks.at(-1),FILTERPRESS_CHUNK);
+ assert.equal(cityChunks[24],FILTERPRESS_CHUNK);
  assert.equal(hashData(condensateCity),'0703e76d93a56fd1');
  assert.equal(hashData(city),'8cf97cfc881a7428');
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),condensateCity.objects);
@@ -28,7 +28,7 @@ test('press arcade is additive; canonical v24 and native structure are retained'
 });
 for(const hz of [66,100]){
  test(hz+' Hz covered northern aisle and open southern bypass connect both mouths at grade',()=>{
-  const a=routeWitness(hz,'filterpressNorth'),b=routeWitness(hz,'filterpressSouth');
+  const a=routeWitness(hz,'filterpressNorth',city),b=routeWitness(hz,'filterpressSouth',city);
   assert.ok(a.stats().maxY<16.02&&b.stats().maxY<16.02);
   for(const candidate of [a,b]){
    const raw=candidate.run.exportReplay(),{scene,playback}=prepareTekkshotPlaybackForScenes(JSON.stringify(raw),[condensateCity,city]);
@@ -37,7 +37,7 @@ for(const hz of [66,100]){
   console.log(JSON.stringify({hz,north:a.poses,south:b.poses,peaks:[a.stats().peak,b.stats().peak],ticks:[a.run.exportReplay().ticks,b.run.exportReplay().ticks]}));
  });
  test(hz+' Hz direct press approach is physically stopped; north canopy limits jumping but south permits it',()=>{
-  const a=driver(hz),old=driver(hz,condensateCity);
+  const a=driver(hz,city),old=driver(hz,condensateCity);
   for(const d of [a,old]){d.move([315,850]);d.move(p.west);}
   const contacts=new Set();
   for(let i=0;i<hz*2;i++){
