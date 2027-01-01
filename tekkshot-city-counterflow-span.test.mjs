@@ -11,7 +11,7 @@ const profile={...TEKKSHOT_DEFAULT,unifiedStance:true,flightSuite:TEKKSHOT_FLIGH
 const dist=(p,x,z)=>Math.hypot(p[0]-x,p[2]-z);
 const clean=s=>{assert.equal(s.invalid,false);assert.equal(s.falls,0);assert.equal(s.teleports,0);assert.equal(s.metrics.budgetHits,0);};
 test('Counterflow Span is a real local geometry extension, preserves both old city descriptors and launch pads',()=>{
- assert.equal(cityChunks.at(-4),COUNTERFLOW_SPAN_CHUNK);
+ assert.equal(cityChunks.at(-5),COUNTERFLOW_SPAN_CHUNK);
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),chunk.objects);
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),slipbankCity.objects);
  assert.deepEqual(city.launchPads,slipbankCity.launchPads);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,switchgearCity,cityChunks,cityWaypoints} from './tekkshot-city.mjs';
+import {condensateCity as city,switchgearCity,cityChunks,cityWaypoints} from './tekkshot-city.mjs';
 import {CONDENSATE_CHUNK,buildCondensateOverwalk} from './tekkshot-city-condensate.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
 import {hashData} from './replay.mjs';
@@ -9,7 +9,7 @@ const chunk=buildCondensateOverwalk(),prefix=CONDENSATE_CHUNK.id+'-';
 import {driver,routeWitness} from './tekkshot-city-condensate-witness.mjs';
 
 test('grade-separated native structure extends only v24; exact v23 retained',()=>{
- assert.equal(cityChunks.at(-1),CONDENSATE_CHUNK);
+ assert.equal(cityChunks.at(-2),CONDENSATE_CHUNK);
  assert.equal(hashData(city),'0703e76d93a56fd1');assert.equal(hashData(switchgearCity),'6307ecc52a45cb11');
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),switchgearCity.objects);
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),chunk.objects);
@@ -30,7 +30,7 @@ test('grade-separated native structure extends only v24; exact v23 retained',()=
 
 for(const hz of [66,100]){
  test(hz+' Hz genuine upper and lower paths cross at the same XZ with distinct heights',()=>{
-  const up=routeWitness(hz,'condensateUpper'),low=routeWitness(hz,'condensateUnder');
+  const up=routeWitness(hz,'condensateUpper',city),low=routeWitness(hz,'condensateUnder',city);
   assert.ok(Math.abs(up.poses.at(-2)[1]-72.001)<.01);
   assert.ok(Math.abs(low.poses.at(-2)[1]-16.001)<.01);
   assert.ok(up.stats().maxY>72);assert.ok(low.stats().maxY<16.01);
@@ -43,7 +43,7 @@ for(const hz of [66,100]){
   console.log(JSON.stringify({hz,upper:up.poses,lower:low.poses,upperStats:up.stats(),oldStats:old.stats(),contacts:[...up.contact],upperTicks:up.run.exportReplay().ticks}));
  });
  test(hz+' Hz real underside blocks vertical jump; open apron permits it and recovery',()=>{
-  const a=driver(hz);for(const p of [[-950,-900],chunk.landmarks.north,chunk.landmarks.under])a.move(p);
+  const a=driver(hz,city);for(const p of [[-950,-900],chunk.landmarks.north,chunk.landmarks.under])a.move(p);
   let high=0;for(let i=0;i<hz;i++){const q=a.step({jump:i===0});high=Math.max(high,q.position[1]);}
   assert.ok(high<=32.01,JSON.stringify({high,contact:[...a.contact]}));assert.ok(a.contact.has(prefix+'deck'));
   a.move(chunk.landmarks.north);

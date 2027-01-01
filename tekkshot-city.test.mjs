@@ -29,7 +29,7 @@ test('shared collision scene owns every structural descriptor and decorative par
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
  assert.equal(world.triangles,120);
- assert.equal(world.records.length,355,'Eight ramp triangles and five bridge/deck structures augment v23');
+ assert.equal(world.records.length,360,'Five physical Filter Press Arcade structures augment v24');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });

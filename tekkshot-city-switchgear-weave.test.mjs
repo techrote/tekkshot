@@ -12,7 +12,7 @@ const profile={...TEKKSHOT_DEFAULT,unifiedStance:true,flightSuite:TEKKSHOT_FLIGH
 const scenes=[city,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity];
 
 test('four native low obstacles, exact predecessor and historical browser identity, decorative visual-only envelope',()=>{
- assert.equal(cityChunks.at(-2),SWITCHGEAR_CHUNK);
+ assert.equal(cityChunks.at(-3),SWITCHGEAR_CHUNK);
  assert.equal(hashData(city),'6307ecc52a45cb11');
  assert.equal(hashData(recuperatorCity),'cc18edc8df96115c');
  assert.equal(hashData(recuperatorBrowserV22),'bdaff066a55f109a');
