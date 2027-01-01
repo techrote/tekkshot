@@ -33,7 +33,7 @@ test('shared collision scene owns every structural descriptor and decorative par
  assert.equal(compileCollisionWorld(quenchLockCity).records.length,364,'Four physical Quench Lock structures augment v25');
  assert.equal(compileCollisionWorld(accumulatorCity).records.length,370,'Three physical Accumulator Court structures augment v27');
  assert.equal(compileCollisionWorld(flumeCity).records.length,375,'Turbine Flume adds four triangle records and one ridge');
- assert.equal(world.records.length,456,'Bellows Run adds 34 continuous physical triangles to Return Bend');
+ assert.equal(world.records.length,470,'Sorting Arcade adds 14 structures to Bellows Run');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });

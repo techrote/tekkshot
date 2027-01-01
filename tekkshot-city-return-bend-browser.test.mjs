@@ -38,7 +38,7 @@ try{
  const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:180000});
  await wait(()=>!document.querySelector('#keyboard').disabled);
  const actual=await page.evaluate(async()=>{const {city,returnBendCity,spoolwayCity}=await import('./tekkshot-city.mjs'),{hashData}=await import('./replay.mjs');const gl=document.createElement('canvas').getContext('webgl2'),ext=gl?.getExtension('WEBGL_debug_renderer_info');return {hashes:[city,returnBendCity,spoolwayCity].map(hashData),renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null};});
- assert.deepEqual(actual.hashes,['b47d0c319800055d','992f061169d0dd8d','e066af3c3cc38568']);assert.deepEqual(actual.hashes,[hashData(latestCity),hashData(city),hashData(spoolwayCity)]);
+ assert.deepEqual(actual.hashes,['3d2c423df357e831','992f061169d0dd8d','e066af3c3cc38568']);assert.deepEqual(actual.hashes,[hashData(latestCity),hashData(city),hashData(spoolwayCity)]);
  assert.match(actual.renderer,/swiftshader/i);
  const rows=[];
  for(const [kind,w] of [['Archived',flat],['Archived bank',bank]]){

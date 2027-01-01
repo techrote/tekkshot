@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {city,returnBendCity} from './tekkshot-city.mjs';
+import {bellowsCity as city,returnBendCity} from './tekkshot-city.mjs';
 import {flow} from './tekkshot-city-bellows-witness.mjs';
 import {hashData} from './replay.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.TEKKSHOT_PLAYWRIGHT||'playwright');
@@ -15,13 +15,13 @@ try{
  page.on('pageerror',e=>errors.push(String(e)));await context.route('**/*',r=>{if(!r.request().url().startsWith(origin)){external.push(r.request().url());return r.abort();}return r.continue();});
  const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:180000});
  await page.goto(origin+'/tekkshot.html?map=city&renderer=webgl');await wait(()=>!document.querySelector('#keyboard').disabled);
- const actual=await page.evaluate(async()=>{const {city,returnBendCity}=await import('./tekkshot-city.mjs'),{hashData}=await import('./replay.mjs');const gl=document.createElement('canvas').getContext('webgl2'),ext=gl?.getExtension('WEBGL_debug_renderer_info');return {hashes:[city,returnBendCity].map(hashData),renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null};});
+ const actual=await page.evaluate(async()=>{const {bellowsCity:city,returnBendCity}=await import('./tekkshot-city.mjs'),{hashData}=await import('./replay.mjs');const gl=document.createElement('canvas').getContext('webgl2'),ext=gl?.getExtension('WEBGL_debug_renderer_info');return {hashes:[city,returnBendCity].map(hashData),renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null};});
  assert.deepEqual(actual.hashes,['b47d0c319800055d','992f061169d0dd8d']);assert.deepEqual(actual.hashes,[hashData(city),hashData(returnBendCity)]);assert.match(actual.renderer,/swiftshader/i);
  for(const [kind,scene] of [['Archived',returnBendCity],['Current',city]]){
   const w=flow(66,scene),raw=w.run.exportReplay();
   await page.locator('#loadreplay').setInputFiles({name:'bellows.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(raw))});
   await wait(key=>/Local .*verified/.test(document.querySelector('#notice').textContent)&&document.querySelector('#replayinfo').textContent.includes(key),raw.identity.key);
-  assert.ok((await page.locator('#replayinfo').textContent()).includes(kind+' layout'));
+  assert.ok((await page.locator('#replayinfo').textContent()).includes('Archived layout'));
   await page.evaluate(()=>{
    globalThis.bellowsHUD=[];globalThis.bellowsObserver?.disconnect();
    const pos=document.querySelector('#position');
@@ -31,7 +31,7 @@ try{
    });bellowsObserver.observe(pos,{subtree:true,childList:true,characterData:true});
   });
   await page.click('#playreplay');
-  await wait(key=>document.body.classList.contains('playing')&&document.querySelector('#notice').textContent.includes('Watching '+key),kind.toLowerCase()+' replay: '+raw.identity.key);
+  await wait(key=>document.body.classList.contains('playing')&&document.querySelector('#notice').textContent.includes('Watching '+key),'archived replay: '+raw.identity.key);
   if(kind==='Current'&&process.env.TEKKSHOT_BELLOWS_CAPTURE){
    await wait(()=>{const p=document.querySelector('#position').textContent.replace('XYZ ','').split(',').map(Number);return p[0]>200&&p[0]<310&&p[2]>875&&p[2]<935;});
    await page.screenshot({path:process.env.TEKKSHOT_BELLOWS_CAPTURE});
