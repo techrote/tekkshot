@@ -10,7 +10,7 @@ const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 /** A separate, strictly validated identity. The inherited movement profile is not reinterpreted. */
 export function validateTekkshotProfile(value) {
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid Tekkshot movement profile');
-  const optional=['rocketHeldPulse','glideAirbrake','unifiedStance','flightCoyote'].filter(name=>Object.hasOwn(value,name));
+  const optional=['rocketHeldPulse','glideAirbrake','unifiedStance','flightCoyote','flightCarve'].filter(name=>Object.hasOwn(value,name));
   const hasFlight=Object.hasOwn(value,'flightSuite');
   if(Object.keys(value).length!==Object.keys(TEKKSHOT_DEFAULT).length+optional.length+Number(hasFlight)||
     optional.some(name=>typeof value[name]!=='boolean'))throw Error('Invalid Tekkshot movement profile');
@@ -26,6 +26,7 @@ export function validateTekkshotProfile(value) {
   for(const name of optional)if(value[name]===true)result[name]=true;
   if(hasFlight)result.flightSuite=validateFlightSuite(value.flightSuite);
   if(result.flightCoyote&&!result.flightSuite)throw Error('Flight edge grace requires the modern flight suite');
+  if(result.flightCarve&&!result.flightSuite)throw Error('Forward carve requires the modern flight suite');
   return Object.freeze(result);
 }
 const normalize=v=>sharedNormalize(v,math);
@@ -59,6 +60,25 @@ export function bulletVelocity(velocity,yaw,pitch,minSpeed,blend) {
   const speed=math.hypot(...velocity),direction=speed>1e-8?normalize(velocity):aim;
   const mixed=add(scale(direction,1-blend),scale(aim,blend));
   return scale(math.hypot(...mixed)>1e-8?normalize(mixed):aim,Math.max(speed,minSpeed));
+}
+// Preserve carrier-relative, already-earned horizontal speed through a gentle
+// change of heading. No new energy, target snap outside the tick turn budget,
+// sideways magnetism, or movement while idle. The original friction branch
+// still owns sharp turns. Only modern, explicit W-only runs can call this.
+const FORWARD_CARVE_RATE=1.6; // radians/s; fixed for this profile identity
+export function carryCarve(velocity,forwardAxis,dt){
+  const speed=math.hypot(velocity[0],velocity[2]);
+  if(speed<=250+1e-8)return null;
+  const heading=[velocity[0]/speed,0,velocity[2]/speed],target=normalize(forwardAxis);
+  const alignment=dot(heading,target);
+  if(alignment<Math.SQRT1_2||alignment>=1-1e-12)return null;
+  const t=FORWARD_CARVE_RATE*dt,c=math.cos(t),s=math.sin(t);
+  let direction=target;
+  if(alignment<c){
+    const sign=Math.sign(heading[0]*target[2]-heading[2]*target[0]);
+    direction=normalize([heading[0]*c-heading[2]*sign*s,0,heading[2]*c+heading[0]*sign*s]);
+  }
+  return [direction[0]*speed,velocity[1],direction[2]*speed];
 }
 export function createTekkshotGroundController(profile,dt) {
   const flight=profile.flightSuite||null,jets=flight?createFlightJets(flight,dt):null;
@@ -153,6 +173,10 @@ export function createTekkshotGroundController(profile,dt) {
         return {velocity:applyJets(result),jump:false,technique:brake?'glide-brake':glide?'glide':unified&&sliding?(slideEdge?'slide-start':'slide'):jetAction,gravityMultiplier:glide?(flight?0:profile.glideGravity):1};
       }
       if(!unified)sliding=slideRequest&&(sliding||slideEdge);
+      if(flight&&profile.flightCarve===true&&forward===1&&strafe===0&&!ctrl&&!crouched&&!sliding&&!sr50&&!input.forwardJet){
+        const carved=carryCarve(velocity,f,dt);
+        if(carved)return {velocity:applyJets(carved),jump:false,technique:'carry-carve'};
+      }
       // Crouch walking is deliberate and slower; a press with existing motion
       // instead keeps the slide's full drive and reduced friction.
       const stanceScale=unified&&ctrl&&!sliding?.55:1;

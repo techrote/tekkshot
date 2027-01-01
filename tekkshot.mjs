@@ -58,7 +58,7 @@ const sr50Down=()=>modern()?pressedMouse.has(2)||pressed.has(keyboardLayout.sr50
 let lookControls=DEFAULT_LOOK;
 const speedLens=createSpeedLens(),cameraBank=createCameraBank();
 let importRevision=0;
-const fields={lock:"sr50HeadingLock",auto:"autoBhop",buffer:"jumpBufferSeconds",coyote:"coyoteSeconds",crouchheight:"crouchHalfHeight",gain:"launchGain",horizontal:"launchHorizontalMax",vertical:"launchVerticalMax",airassist:"airAssist",bulletmin:"bulletMinSpeed",bulletblend:"bulletBlend",rocketimpulse:"rocketImpulse",rocketheld:"rocketHeldPulse",rocketcooldown:"rocketCooldown",rocketcap:"rocketProjectionCap",wallgravity:"wallGravity",wallfall:"wallFallSpeed",glidegravity:"glideGravity",glidefall:"glideFallSpeed",glidebrake:"glideAirbrake",flightcoyote:"flightCoyote"};
+const fields={lock:"sr50HeadingLock",auto:"autoBhop",buffer:"jumpBufferSeconds",coyote:"coyoteSeconds",crouchheight:"crouchHalfHeight",gain:"launchGain",horizontal:"launchHorizontalMax",vertical:"launchVerticalMax",airassist:"airAssist",bulletmin:"bulletMinSpeed",bulletblend:"bulletBlend",rocketimpulse:"rocketImpulse",rocketheld:"rocketHeldPulse",rocketcooldown:"rocketCooldown",rocketcap:"rocketProjectionCap",wallgravity:"wallGravity",wallfall:"wallFallSpeed",glidegravity:"glideGravity",glidefall:"glideFallSpeed",glidebrake:"glideAirbrake",flightcoyote:"flightCoyote",flightcarve:"flightCarve"};
 const fullscreen=createFullscreenControls(document,navigator.keyboard);
 const slideCodes=()=>['ControlLeft','ControlRight','KeyV',$('slidekey').value];
 const stanceDown=()=>ctrlModifier||slideCodes().some(code=>pressed.has(code));
@@ -114,7 +114,7 @@ function selectedProfile(){
  const p={...TEKKSHOT_DEFAULT,...(settings?.profile||{})};
  for(const [id,name] of Object.entries(fields)){const el=$(id);p[name]=el.type==='checkbox'?el.checked:numeric(id,p[name]);}
  p.flightSuite=$('flight-enabled').checked?Object.fromEntries(Object.entries(flightFields).map(([id,name])=>[name,numeric(id,TEKKSHOT_FLIGHT_DEFAULT[name])])):false;
- if(!p.flightSuite)p.flightCoyote=false;
+ if(!p.flightSuite){p.flightCoyote=false;p.flightCarve=false;}
  return p;
 }
 function showSettings(value){
@@ -125,7 +125,7 @@ function showSettings(value){
  $('flight-enabled').checked=enabled;$('flight-enabled').disabled=value.mode==='classic';
  for(const [id,name] of Object.entries(flightFields)){const el=$(id);el.value=String(f[name]);el.disabled=value.mode==='classic'||!enabled;}
  for(const id of ['rocketimpulse','rocketheld','rocketcooldown','rocketcap','lock','glidegravity','glidefall'])$(id).disabled=value.mode==='classic'||enabled;
- $('flightcoyote').disabled=value.mode==='classic'||!enabled;
+ $('flightcoyote').disabled=$('flightcarve').disabled=value.mode==='classic'||!enabled;
 }
 function changeSettings(value){
  if(playing)pause();
