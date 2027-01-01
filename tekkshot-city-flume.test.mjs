@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,accumulatorCity,cityChunks} from './tekkshot-city.mjs';
+import {flumeCity as city,accumulatorCity,cityChunks} from './tekkshot-city.mjs';
 import {FLUME_CHUNK,buildTurbineFlume} from './tekkshot-city-flume.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
 import {validateLaunchPads} from './tekkshot-flight-systems.mjs';
@@ -29,7 +29,7 @@ test('Turbine Flume adds exact physical plates and one voluntary pad; archived v
  assert.equal(new Set(city.objects.map(o=>o.id)).size,city.objects.length);
 });
 for(const hz of [66,100])test(hz+'Hz real voluntary cannon, two surf plates and grade exit, no E and archived E negatives, bypass',()=>{
- const yes=flumeWitness(hz);
+ const yes=flumeWitness(hz,city);
  assert.equal(yes.launches,1);assert.ok(yes.surf>=hz*.22);
  assert.deepEqual(yes.contacts,['turbine-flume-face-0','turbine-flume-face-1']);
  assert.deepEqual(yes.other,[]);assert.ok(yes.first&&yes.landed);

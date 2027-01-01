@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {chromium} from 'playwright';
-import {city,accumulatorCity} from './tekkshot-city.mjs';
+import {flumeCity as city,accumulatorCity} from './tekkshot-city.mjs';
 import {flumeWitness} from './tekkshot-city-flume-witness.mjs';
 import {hashData} from './replay.mjs';
 import {createTekkshotRun} from './tekkshot-replay.mjs';
@@ -18,7 +18,7 @@ try{
  await page.goto(origin+'/tekkshot.html?map=city&renderer=webgl');
  await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled);
  const hashes=await page.evaluate(async()=>{
-  const {city,accumulatorCity}=await import('./tekkshot-city.mjs'),{hashData}=await import('./replay.mjs');
+  const {flumeCity:city,accumulatorCity}=await import('./tekkshot-city.mjs'),{hashData}=await import('./replay.mjs');
   return [city,accumulatorCity].map(hashData);
  });
  assert.deepEqual(hashes,[hashData(city),hashData(accumulatorCity)]);
@@ -37,15 +37,15 @@ try{
  }
  const old=createTekkshotRun(accumulatorCity,{hz:66,launch:0,tekkshotProfile:{...TEKKSHOT_DEFAULT,unifiedStance:true,flightSuite:TEKKSHOT_FLIGHT_DEFAULT}});
  for(let i=0;i<66;i++)old.step({forward:1});const archived=old.exportReplay();await play(archived,'Archived');
- const witness=flumeWitness(66),raw=witness.d.run.exportReplay();let platePose='';
- await play(raw,'Current',async()=>{
+ const witness=flumeWitness(66,city),raw=witness.d.run.exportReplay();let platePose='';
+ await play(raw,'Archived',async()=>{
   await wait(()=>{const p=document.querySelector('#position').textContent.replace('XYZ ','').split(',').map(Number);return p[0]>325&&p[0]<365&&p[1]>40&&p[1]<65&&p[2]>-830&&p[2]<-760;});
   platePose=await page.locator('#position').textContent();
   if(process.env.TEKKSHOT_FLUME_SCREENSHOT)await page.screenshot({path:process.env.TEKKSHOT_FLUME_SCREENSHOT});
  });
  const bad=structuredClone(raw);bad.final='0000000000000000';
  await upload(bad);await wait(()=>document.querySelector('#notice').textContent.includes('diverged'));
- assert.match(await page.locator('#replayinfo').textContent(),/Current layout/);
+ assert.match(await page.locator('#replayinfo').textContent(),/Archived layout/);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log(JSON.stringify({browser:browser.version(),hashes,archivedTicks:archived.ticks,archivedFinal:archived.final,currentTicks:raw.ticks,currentFinal:raw.final,platePose,refusedTamper:true,errors,external}));
  await ctx.close();

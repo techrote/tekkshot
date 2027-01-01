@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSimulation,compileCollisionWorld} from './simulation.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
-import {city,accumulatorCity,filterpressCity,quenchLockCity,cityWaypoints,cityChunks} from './tekkshot-city.mjs';
+import {city,flumeCity,accumulatorCity,filterpressCity,quenchLockCity,cityWaypoints,cityChunks} from './tekkshot-city.mjs';
 import {MARKET_CHUNK,buildMarketChunk,validateMarketChunk} from './tekkshot-city-market.mjs';
 import {RELAY_CHUNKS,buildRelayChunk,buildRelayWalk} from './tekkshot-city-relay.mjs';
 import {RAIL_CHUNKS,buildRailCourt,buildRailChunk} from './tekkshot-city-rail.mjs';
@@ -28,11 +28,12 @@ test('shared collision scene owns every structural descriptor and decorative par
   assert.ok(Number.isInteger(object.color));
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
- assert.equal(world.triangles,124);
+ assert.equal(world.triangles,132);
  assert.equal(compileCollisionWorld(filterpressCity).records.length,360,'Five physical Filter Press Arcade structures augment v24');
  assert.equal(compileCollisionWorld(quenchLockCity).records.length,364,'Four physical Quench Lock structures augment v25');
  assert.equal(compileCollisionWorld(accumulatorCity).records.length,370,'Three physical Accumulator Court structures augment v27');
- assert.equal(world.records.length,375,'Turbine Flume adds four triangle records and one ridge');
+ assert.equal(compileCollisionWorld(flumeCity).records.length,375,'Turbine Flume adds four triangle records and one ridge');
+ assert.equal(world.records.length,384,'Weighlock adds eight triangle records and one scale deck');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });
