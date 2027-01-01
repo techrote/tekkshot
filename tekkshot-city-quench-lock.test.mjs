@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,filterpressCity,cityChunks} from './tekkshot-city.mjs';
+import {quenchLockCity as city,filterpressCity,cityChunks} from './tekkshot-city.mjs';
 import {QUENCH_LOCK_CHUNK,buildQuenchLock} from './tekkshot-city-quench-lock.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
 import {hashData} from './replay.mjs';
