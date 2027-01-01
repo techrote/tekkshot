@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,counterflowCity,slipbankCity,legacyCity,cityChunks} from './tekkshot-city.mjs';
+import {city,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity,cityChunks} from './tekkshot-city.mjs';
 import {RECUPERATOR_CHUNK,buildRecuperatorSwitch} from './tekkshot-city-recuperator.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
 import {hashData} from './replay.mjs';
@@ -11,7 +11,7 @@ import {createTekkshotRun,prepareTekkshotPlayback,prepareTekkshotPlaybackForScen
 const chunk=buildRecuperatorSwitch(),prefix=RECUPERATOR_CHUNK.id+'-';
 const profile={...TEKKSHOT_DEFAULT,unifiedStance:true,flightSuite:TEKKSHOT_FLIGHT_DEFAULT};
 const identity={66:'tekkshot1-ffecceea3da05d4e',100:'tekkshot1-69b7d1d1e1ffc535'};
-const scenes=[city,counterflowCity,slipbankCity,legacyCity];
+const scenes=[city,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity];
 const dist=(p,x,z)=>Math.hypot(p[0]-x,p[2]-z);
 const clean=s=>{assert.equal(s.invalid,false);assert.equal(s.falls,0);assert.equal(s.teleports,0);assert.equal(s.metrics.budgetHits,0);};
 test('Recuperator adds only opposed bank faces and ridge supports, retaining exact v21 recording geometry',()=>{
@@ -94,3 +94,34 @@ for(const hz of [66,100]){
    console.log(JSON.stringify({hz,pad:pad.id,...outcome,plates:[...a.hits],landed,return:a.s.state.position,ticks:replay.ticks}));
  });
 }
+
+test('stock v22 exact identity and previously released Chromium yaw variant are both retained',()=>{
+ assert.equal(hashData(city),'cc18edc8df96115c');
+ assert.equal(hashData(recuperatorBrowserV22),'bdaff066a55f109a');
+ assert.equal(hashData(counterflowCity),'f96c768da41d1c71');
+ assert.equal(hashData(slipbankCity),'5c1c85c4048dbf30');
+ assert.equal(hashData(legacyCity),'6ffc951d6eb2b989');
+ const changed=city.objects.filter((object,i)=>object!==recuperatorBrowserV22.objects[i]);
+ assert.equal(changed.length,6);
+ for(const object of changed){
+   assert.ok(object.decorative);
+   const other=recuperatorBrowserV22.objects.find(x=>x.id===object.id);
+   assert.equal(other.decorative,true);
+   assert.deepEqual({...other,yaw:object.yaw},object);
+ }
+ assert.equal(recuperatorBrowserV22.launchPads,city.launchPads);
+ assert.deepEqual(compileCollisionWorld(recuperatorBrowserV22).records,compileCollisionWorld(city).records);
+ for(const hz of [66,100]){
+   const runA=createTekkshotRun(city,{hz,launch:0,tekkshotProfile:profile});
+   const runB=createTekkshotRun(recuperatorBrowserV22,{hz,launch:0,tekkshotProfile:profile});
+   for(let i=0;i<hz*2;i++){const input={forward:1,crouch:i>=hz,jump:i===hz+3,pitch:.2};runA.step(input);runB.step(input);}
+   assert.deepEqual(runA.sim.state.position,runB.sim.state.position);
+   assert.deepEqual(runA.sim.state.velocity,runB.sim.state.velocity);
+   for(const run of [runA,runB]){
+     const encoded=run.exportReplay(),{scene,playback}=prepareTekkshotPlaybackForScenes(JSON.stringify(encoded),scenes);
+     assert.equal(hashData(scene),encoded.identity.sceneHash);
+     while(!playback.done)playback.step();
+     assert.equal(playback.final,encoded.final);
+   }
+ }
+});

@@ -266,3 +266,17 @@ export const legacyCity=Object.freeze({id:LEGACY_CITY_ID,name:'Sump Junction // 
 export const slipbankCity=Object.freeze({id:SLIPBANK_CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:slipbankObjects,launchPads:Object.freeze(slipbank.launchPads)});
 export const counterflowCity=Object.freeze({id:COUNTERFLOW_CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:counterflowObjects,launchPads:Object.freeze(slipbank.launchPads)});
 export const city=Object.freeze({id:CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:Object.freeze(objects),launchPads:Object.freeze([...slipbank.launchPads,...recuperator.launchPads])});
+
+// Replay-only v22 Chromium snapshot from the published pre-fix layout. Same
+// ID and collision geometry, but six decorative yaw doubles differed. Keep
+// those exact old bytes so recorded hashes remain explicitly resolvable.
+const legacyBrowserYaw=Object.freeze({
+ 'recuperator-switch-ring-eastward-0':-112.5,
+ 'recuperator-switch-ring-eastward-2':157.5,
+ 'recuperator-switch-ring-eastward-3':112.5,
+ 'recuperator-switch-ring-westward-5':22.500000000000064,
+ 'recuperator-switch-ring-westward-6':-22.49999999999993,
+ 'recuperator-switch-arrow-westward--1':-75.53764840384837,
+});
+export const recuperatorBrowserV22=Object.freeze({...city,objects:Object.freeze(city.objects.map(object=>
+ Object.hasOwn(legacyBrowserYaw,object.id)?Object.freeze({...object,yaw:legacyBrowserYaw[object.id]}):object))});

@@ -6,7 +6,7 @@ import * as yardScenes from './tekkshot-yard.mjs';
 import {TEKKSHOT_FLIGHT_DEFAULT,nearbyLaunchPad} from './tekkshot-flight-systems.mjs';
 const {yard}=yardScenes,legacyYard=yardScenes.legacyYard??yard;
 const flightDefault=new URLSearchParams(location.search).get("flight")==="legacy"?false:TEKKSHOT_FLIGHT_DEFAULT;
-import {city,counterflowCity,slipbankCity,legacyCity} from './tekkshot-city.mjs';
+import {city,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity} from './tekkshot-city.mjs';
 import {chain,createChainProgress} from './tekkshot-chain.mjs';
 import {createFlightFeedback} from './tekkshot-flight-hud.mjs';
 import {loadHudMode,saveHudMode,toggleHudMode} from './tekkshot-hud.mjs';
@@ -27,7 +27,7 @@ const $=id=>document.getElementById(id);
 const requestedMap=new URLSearchParams(location.search).get('map');
 const activeMap=['city','chain'].includes(requestedMap)?requestedMap:'yard';
 const activeScene=activeMap==='city'?city:activeMap==='chain'?chain:yard;
-const replayScenes=activeMap==='city'?[city,counterflowCity,slipbankCity,legacyCity]:activeMap==='yard'?[yard,legacyYard]:[chain];
+const replayScenes=activeMap==='city'?[city,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity]:activeMap==='yard'?[yard,legacyYard]:[chain];
 document.body.dataset.map=activeMap;
 const locationLabel=activeMap==='city'?' // PRE-ALPHA / SUMP JUNCTION':activeMap==='chain'?' // PRE-ALPHA / SPINDLE RUN':' // PRE-ALPHA / SWITCHYARD';
 $('location').textContent=locationLabel;
@@ -126,8 +126,9 @@ function downloadJSON(data,name){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function readFileInput(input,limit,apply){
- const f=input.files?.[0];input.value='';if(!f)return;
+ const f=input.files?.[0];input.value='';if(!f||playing)return;
  const revision=++importRevision;
+ $('notice').textContent='Reading local file...';
  try {
   if(f.size>limit)throw Error('Local file exceeds its size limit');
   const raw=await f.text();
@@ -137,11 +138,13 @@ async function readFileInput(input,limit,apply){
 }
 function beginReplay(){
  if(!loadedRun||playing)return;
+ ++importRevision; // An explicit replay start retires any pending file import.
  try{
   world.load(loadedScene,{name:loadedScene.name,mode:"lab",theme:0});playbackScene=loadedScene;playback=loadedRun;playback.reset();recording=null;sim=playback.sim;
   $('location').textContent=locationLabel+(playbackScene!==activeScene?' / ARCHIVED REPLAY':' / REPLAY');
   $('savereplay').disabled=true;initPresentation();
   playing=true;keyboardMode=true;paused=false;document.body.classList.add('playing');$('exit').hidden=false;$('capturestatus').textContent='Local verified replay • Esc to stop';
+  $('notice').textContent=(playbackScene!==activeScene?'Watching archived replay: ':'Watching current replay: ')+playback.identity.key;
  }catch(e){$('notice').textContent=e.message;}
 }
 function trialText(r,hz){return (r.ticks/hz).toFixed(2)+' s';}
@@ -236,6 +239,7 @@ function updateHUD(){
   for(const event of s.events)if(event.type==='jump')$('launch').textContent=event.technique==='bullet-jump'?'Bullet jump '+event.launchSpeed.toFixed(1)+' u/s':event.technique==='coyote'?'Coyote jump':event.technique==='crouch-hop'?'Crouch hop':event.approachSpeed===undefined?'Classic jump':'Launch '+event.approachSpeed.toFixed(1)+' +'+event.bonus.toFixed(1)+' | Y +'+event.verticalBonus.toFixed(1);
 }
 function pause(){
+  if(playing&&playback&&!playback.done)$('notice').textContent='Replay stopped: '+playback.ticks+'/'+playback.total+' ticks. Watch again to restart.';
   playing=false;keyboardMode=false;paused=true;accumulator=0;interactTap=false;jumpTap=slideTap=rocketTap=ctrlModifier=false;pressed.clear();pressedMouse.clear();if(recording)recording.clearInput();else if(!playback)sim?.clearTekkshotInput?.();
   flightFeedback?.release();
   document.body.classList.remove('playing');updateHUD();
@@ -247,6 +251,7 @@ function begin(keyboard){
   if(fullscreen.isPending())return;
   if(playback)newSimulation();
   ++importRevision;playing=true;keyboardMode=keyboard;paused=false;
+  $('notice').textContent='Live movement session.';
   document.body.classList.add('playing');world.canvas.focus();
   if(!keyboard)try{
     const result=world.canvas.requestPointerLock();

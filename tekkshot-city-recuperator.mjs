@@ -11,6 +11,23 @@ export const RECUPERATOR_CHUNK=Object.freeze({version:1,id:'recuperator-switch',
   Object.freeze(['eastward',120,20,.62,.48,.60,420,38]),
   Object.freeze(['westward',120,480,-.62,.48,-.60,420,38]),
  ])});
+// Exact stock decorative yaw values from the v22 release (Node). Native atan2
+// can differ by one ULP between engines, which changes full-scene replay hashes.
+// These angles do not define any collision surface. Parameter-edited geometry
+// still derives its own angles; moving the chunk does not alter the local shape.
+const STOCK_YAW=Object.freeze({
+ 'toe-guide-east':-90,'toe-guide-west':-90,
+ 'ring-eastward-0':-112.50000000000001,'ring-eastward-1':-157.5,
+ 'ring-eastward-2':157.50000000000003,'ring-eastward-3':112.50000000000001,
+ 'ring-eastward-4':67.5,'ring-eastward-5':22.500000000000004,
+ 'ring-eastward-6':-22.499999999999986,'ring-eastward-7':-67.50000000000001,
+ 'arrow-eastward':-44.06080905426442,'arrow-eastward--1':104.46235159615168,'arrow-eastward-1':167.41603029531956,
+ 'ring-westward-0':-112.50000000000003,'ring-westward-1':-157.49999999999994,
+ 'ring-westward-2':157.49999999999994,'ring-westward-3':112.50000000000003,
+ 'ring-westward-4':67.49999999999997,'ring-westward-5':22.500000000000068,
+ 'ring-westward-6':-22.499999999999925,'ring-westward-7':-67.50000000000004,
+ 'arrow-westward':135.93919094573565,'arrow-westward--1':-75.53764840384838,'arrow-westward-1':-12.583969704680502,
+});
 const c={face:0x657d76,segment:0x526d67,dark:0x364a47,edge:0xc5a357,
  copper:0x986343,light:0xe8d7ad,guide:0xa3c5b5,iron:0x34433f};
 export function buildRecuperatorSwitch(s=RECUPERATOR_CHUNK){
@@ -19,6 +36,7 @@ export function buildRecuperatorSwitch(s=RECUPERATOR_CHUNK){
    !s.faces||s.faces.length!==2||!s.pads||s.pads.length!==2)
   throw Error('Invalid Recuperator envelope');
  const [ox,oy,oz]=s.origin,o=[],launchPads=[],seen=new Set();
+ const stockAngles=JSON.stringify(s.faces)===JSON.stringify(RECUPERATOR_CHUNK.faces)&&JSON.stringify(s.pads)===JSON.stringify(RECUPERATOR_CHUNK.pads);
  const id=n=>{const k=s.id+'-'+n;if(seen.has(k))throw Error('Duplicate Recuperator part');seen.add(k);return k;};
  const at=(x,y,z)=>[ox+x,oy+y,oz+z];
  const box=(n,k,x0,x1,y0,y1,z0,z1,color,extra={})=>{
@@ -29,7 +47,7 @@ export function buildRecuperatorSwitch(s=RECUPERATOR_CHUNK){
  const stroke=(n,a,b,y,w,color)=>{
   const dx=b[0]-a[0],dz=b[1]-a[1];
   o.push({id:id(n),kind:'facade-detail',decorative:true,pos:at((a[0]+b[0])/2,y,(a[1]+b[1])/2),
-   size:[Math.hypot(dx,dz),.4,w],yaw:Math.atan2(-dz,dx)*180/Math.PI,color});
+   size:[Math.hypot(dx,dz),.4,w],yaw:stockAngles&&Object.hasOwn(STOCK_YAW,n)?STOCK_YAW[n]:Math.atan2(-dz,dx)*180/Math.PI,color});
  };
  for(const row of s.faces){
   if(!Array.isArray(row)||row.length!==7||!row.slice(1).every(Number.isFinite))throw Error('Invalid Recuperator face');
