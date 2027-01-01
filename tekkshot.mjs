@@ -24,6 +24,7 @@ import {createFullscreenControls} from './tekkshot-fullscreen.mjs';
 import {createWorldRenderer} from './render-world.mjs';
 import {createPresentationBuffer} from './presentation.mjs';
 import {createSpeedLens,loadLensMode,saveLensMode,validLensMode} from './tekkshot-speed-lens.mjs';
+import {DEFAULT_KEYS,RIGHT_HAND_KEYS,KEY_ACTIONS,KEY_CHOICES,loadKeys,saveKeys,swapKey,keyName,keyboardDrive} from './tekkshot-keyboard.mjs';
 
 const $=id=>document.getElementById(id);
 const requestedMap=new URLSearchParams(location.search).get('map');
@@ -50,7 +51,8 @@ const pressed=new Set(),pressedMouse=new Set();
 const flightFields={jetforwardseconds:"forwardSeconds",jetverticalseconds:"verticalSeconds",jetforwardramp:"forwardRamp",jetverticalramp:"verticalRamp",bulletmultiplier:"bulletMultiplier",parachutefall:"glideFallSpeed"};
 const modern=()=>!!sim?.settings.tekkshotProfile?.flightSuite;
 const shiftDown=()=>pressed.has("ShiftLeft")||pressed.has("ShiftRight");
-const sr50Down=()=>modern()?pressedMouse.has(2)||pressed.has("KeyZ"):shiftDown();
+let keyboardLayout=DEFAULT_KEYS;
+const sr50Down=()=>modern()?pressedMouse.has(2)||pressed.has(keyboardLayout.sr50):shiftDown();
 let lookControls=DEFAULT_LOOK;
 const speedLens=createSpeedLens();
 let importRevision=0;
@@ -74,6 +76,37 @@ function updateLookControls(){
  const candidate=validateLook({mouse:numeric('look-mouse',lookControls.mouse),keyboard:numeric('look-keyboard',lookControls.keyboard),invertPitch:$('look-invert').checked});
  showLookControls(candidate);const stored=saveLook(local(),candidate);
  $('notice').textContent=stored?'Look controls saved locally; current run retained.':'Look controls applied; local storage unavailable.';
+}
+const keyLabel=action=>keyName(keyboardLayout[action]);
+function showKeyboardLayout(layout){
+ keyboardLayout=layout;
+ for(const action of Object.keys(KEY_ACTIONS))$('bind-'+action).value=layout[action];
+ $('bind-summary').textContent=[keyLabel('forward'),keyLabel('left'),keyLabel('back'),keyLabel('right')].join(' ')+' move • '+keyLabel('glide')+' glide • '+keyLabel('launch')+' launch • '+keyLabel('courier')+' courier • '+keyLabel('sr50')+' SR50';
+ $('bind-legend').textContent=$('bind-summary').textContent+' | Space jump/vertical jet • Shift forward jet • Ctrl / C or X / V crouch • M2 SR50 • M3/M4 glide • R reset • Esc pause';
+ $('bind-legacy').textContent='Legacy flight: Shift SR50, '+keyLabel('launch')+' rocket, '+keyLabel('glide')+' glide. Hold '+keyLabel('forward')+' to retain earned overspeed with modern flight.';
+ $('rocket-label').textContent='Hold '+keyLabel('launch')+' to repeat charged rocket pulses';
+ $('brake-label').textContent=keyLabel('glide')+' + '+keyLabel('back')+' airbrake (descending glide only)';
+}
+function applyKeyboardLayout(layout){
+ if(playing)return;
+ // Menu-only edit. Clear any input edges without recreating or modifying
+ // the simulation, existing recording, or canonical replay descriptor.
+ pressed.clear();pressedMouse.clear();interactTap=jumpTap=slideTap=rocketTap=ctrlModifier=false;
+ showKeyboardLayout(layout);
+ const stored=saveKeys(local(),layout);
+ $('notice').textContent=stored?'Keyboard layout saved locally; current run retained.':'Keyboard layout applied; local storage unavailable.';
+ if(sim)updateHUD();
+}
+function mountKeyboardLayout(){
+ for(const [action,labelText] of Object.entries(KEY_ACTIONS)){
+  const label=document.createElement('label'),select=document.createElement('select');
+  select.id='bind-'+action;label.textContent=labelText+' ';label.append(select);
+  for(const code of KEY_CHOICES){const option=document.createElement('option');option.value=code;option.textContent=keyName(code);select.append(option);}
+  select.onchange=()=>applyKeyboardLayout(swapKey(keyboardLayout,action,select.value));$('bind-grid').append(label);
+ }
+ $('bind-default').onclick=()=>applyKeyboardLayout(DEFAULT_KEYS);
+ $('bind-right').onclick=()=>applyKeyboardLayout(RIGHT_HAND_KEYS);
+ showKeyboardLayout(loadKeys(local()));
 }
 function selectedProfile(){
  const p={...TEKKSHOT_DEFAULT,...(settings?.profile||{})};
@@ -191,7 +224,7 @@ function updateCourierHUD(){
  const [x,,z]=sim.state.position,m=r.target;
  const distance=Math.round(Math.hypot(x-m.floor[0],z-m.floor[2]));
  const bearing=(Math.atan2(m.floor[0]-x,-(m.floor[2]-z))*180/Math.PI+360)%360;
- el.textContent='Courier • '+r.packageName+leg+' • '+(r.status==='pickup'?'collect at ':'deliver to ')+m.name+' • '+distance+' u / '+Math.round(bearing)+'° N=−Z • floor '+m.floor[1]+' • '+(r.ready?'F to '+(r.status==='pickup'?'collect':'deliver'):r.message)+(r.express?' • Express '+(r.remainingTicks/r.hz).toFixed(1)+' s left':'')+(r.losses?' • lost '+r.losses:'');
+ el.textContent='Courier • '+r.packageName+leg+' • '+(r.status==='pickup'?'collect at ':'deliver to ')+m.name+' • '+distance+' u / '+Math.round(bearing)+'° N=−Z • floor '+m.floor[1]+' • '+(r.ready?keyLabel('courier')+' to '+(r.status==='pickup'?'collect':'deliver'):r.message)+(r.express?' • Express '+(r.remainingTicks/r.hz).toFixed(1)+' s left':'')+(r.losses?' • lost '+r.losses:'');
 }
 function updatePassportHUD(){
  const el=$('passport-progress');el.hidden=!passport;
@@ -238,8 +271,8 @@ function updateHUD(){
   const coach=$('landing-coach');coach.hidden=!landingCoach||!$('landing-coach-enabled').checked;
   if(!coach.hidden)coach.textContent=landingCoachText(landingCoach.result);
   const flight=$('flight-feedback');flight.hidden=!flightFeedback&&!s.tekkshotFlight;
-  if(s.tekkshotFlight){const f=s.tekkshotFlight,pad=nearbyLaunchPad((playback?playbackScene:activeScene).launchPads||[],s.position);flight.textContent='Shift jet '+f.forwardLeft.toFixed(1)+'s | Space jet '+f.verticalLeft.toFixed(1)+'s | M3/M4/Q chute ∞'+(pad?' | E: Launch '+pad.id:'');}
-  else if(flightFeedback){const f=flightFeedback.feedback(s);flight.textContent='E: '+f.rocket+' | Q: '+f.glide;}
+  if(s.tekkshotFlight){const f=s.tekkshotFlight,pad=nearbyLaunchPad((playback?playbackScene:activeScene).launchPads||[],s.position);flight.textContent='Shift jet '+f.forwardLeft.toFixed(1)+'s | Space jet '+f.verticalLeft.toFixed(1)+'s | M3/M4/'+keyLabel('glide')+' chute ∞'+(pad?' | '+keyLabel('launch')+': Launch '+pad.id:'');}
+  else if(flightFeedback){const f=flightFeedback.feedback(s);flight.textContent=keyLabel('launch')+': '+f.rocket+' | '+keyLabel('glide')+': '+f.glide;}
   $('stats').textContent='Tick '+s.tick+' | VY '+s.velocity[1].toFixed(1)+' | Falls '+s.falls;
   $('identity').textContent=sim.settings.physicsVersion+' / '+sim.settings.hz+' Hz'+(recording?' / '+recording.identity.key:playback?' / '+playback.identity.key+' / REPLAY '+playback.ticks+'/'+playback.total:'');
   for(const event of s.events)if(event.type==='launch-pad')$('launch').textContent='Launch pad '+event.id;
@@ -284,7 +317,8 @@ function tick(){
   }
   if(keyboardMode){[lookYaw,lookPitch]=keyboardLook(lookYaw,lookPitch,axis('ArrowRight','ArrowLeft'),axis('ArrowUp','ArrowDown'),sim.settings.dt,lookControls);}
   const stance=slideTap||stanceDown();
-  const input={forward:axis('KeyW','KeyS'),strafe:axis('KeyD','KeyA'),yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:sr50Down(),ctrl:stance,rocket:!modern()&&(rocketTap||pressed.has('KeyE')),forwardJet:modern()&&shiftDown(),interact:modern()&&(rocketTap||pressed.has('KeyE')),glide:pressed.has('KeyQ')||(modern()&&(pressedMouse.has(1)||pressedMouse.has(3))),crouch:stance};
+  const keys=keyboardDrive(pressed,keyboardLayout);
+  const input={forward:keys.forward,strafe:keys.strafe,yaw:lookYaw,pitch:lookPitch,jump:jumpTap||pressed.has('Space'),sr50:sr50Down(),ctrl:stance,rocket:!modern()&&(rocketTap||keys.launch),forwardJet:modern()&&shiftDown(),interact:modern()&&(rocketTap||keys.launch),glide:keys.glide||(modern()&&(pressedMouse.has(1)||pressedMouse.has(3))),crouch:stance};
   (recording||sim).step(input);flightFeedback?.observe(sim.state,input);landingCoach?.observe(sim.state);
   if(courier&&courier.result.status!=='complete'){const r=courier.observe(sim.state,interactTap);if(r.status==='complete'){courierSave=r.express?recordCourierExpress(local(),recording.identity,r):saveCourierCompletion(local(),recording.identity.sceneHash,r.id);updateCourierRecords();}}
   interactTap=false;
@@ -315,14 +349,19 @@ document.addEventListener('keydown',e=>{
    e.preventDefault();if(!e.repeat)showHudMode(toggleHudMode(document.body.dataset.hud),true);return;
   }
   if(playback)return;
-  if(!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','KeyQ','KeyE','KeyV','KeyF','KeyZ',...slideCodes()].includes(e.code))return;
-  e.preventDefault();
+  if(!['Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR',...Object.values(keyboardLayout),...slideCodes()].includes(e.code))return;
+  // The browser retains its own shortcuts. Do not add any keyboard lock or
+  // modifier interception for remapped letters.
+  if(e.altKey||e.metaKey)return;
+  // Retain the established default input path; newly assigned letters
+  // with Ctrl held are not used to suppress a browser shortcut.
+  if(!e.ctrlKey||!KEY_CHOICES.includes(e.code)||Object.values(DEFAULT_KEYS).includes(e.code))e.preventDefault();
   const previousCtrl=ctrlModifier;ctrlModifier=e.ctrlKey;
   if(ctrlModifier&&!previousCtrl)slideTap=true;
   if(e.code==='KeyR'&&!e.repeat){newSimulation();return;}
-  if(e.code==='KeyF'&&!e.repeat&&courier)interactTap=true;
+  if(e.code===keyboardLayout.courier&&!e.repeat&&courier)interactTap=true;
   if(e.code==='Space'&&!e.repeat)jumpTap=true;
-  if(e.code==='KeyE'&&!e.repeat)rocketTap=true;
+  if(e.code===keyboardLayout.launch&&!e.repeat)rocketTap=true;
   if(slideCodes().includes(e.code)&&!e.repeat)slideTap=true;
   pressed.add(e.code);
 });
@@ -345,9 +384,9 @@ try{
   $('backend').value=initialBackend;
   world=createWorldRenderer({container:$('world'),pixelRatio:1,backend:initialBackend});
   world.onCanvasChange(()=>{if(playing)pause();});
-  showHudMode(loadHudMode(local()));const lensMode=loadLensMode(local());speedLens.setMode(lensMode);$('camera-lens').value=lensMode;showLookControls(loadLook(local()));showSettings(loadTekkshotSettings(local()));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
+  showHudMode(loadHudMode(local()));const lensMode=loadLensMode(local());speedLens.setMode(lensMode);$('camera-lens').value=lensMode;showLookControls(loadLook(local()));mountKeyboardLayout();showSettings(loadTekkshotSettings(local()));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
   const ready=await world.ready;
-  $('notice').textContent='Backend: '+ready.activeBackend+' | Keyboard-only: arrows look, WASD move.';
+  $('notice').textContent='Backend: '+ready.activeBackend+' | Keyboard-only: arrows look, '+[keyLabel('forward'),keyLabel('left'),keyLabel('back'),keyLabel('right')].join(' ')+' move.';
   $('play').disabled=$('keyboard').disabled=false;
   $('play').onclick=()=>begin(false);$('keyboard').onclick=()=>begin(true);$('exit').onclick=pause;
   $('loadreplay').disabled=$('savesettings').disabled=$('loadsettings').disabled=false;
