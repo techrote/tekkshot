@@ -28,12 +28,12 @@ test('shared collision scene owns every structural descriptor and decorative par
   assert.ok(Number.isInteger(object.color));
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
- assert.equal(world.triangles,168);
+ assert.equal(world.triangles,202);
  assert.equal(compileCollisionWorld(filterpressCity).records.length,360,'Five physical Filter Press Arcade structures augment v24');
  assert.equal(compileCollisionWorld(quenchLockCity).records.length,364,'Four physical Quench Lock structures augment v25');
  assert.equal(compileCollisionWorld(accumulatorCity).records.length,370,'Three physical Accumulator Court structures augment v27');
  assert.equal(compileCollisionWorld(flumeCity).records.length,375,'Turbine Flume adds four triangle records and one ridge');
- assert.equal(world.records.length,422,'Return Bend builds on Cable Spoolway with 24 continuous triangles');
+ assert.equal(world.records.length,456,'Bellows Run adds 34 continuous physical triangles to Return Bend');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });

@@ -11,7 +11,7 @@ const prefix='cable-spoolway-';
 test('Twin work platforms preserve prior city + historical replay identity and collision',()=>{
  const c=buildSpoolway(),w=compileCollisionWorld(city),old=compileCollisionWorld(weighlockCity);
  assert.equal(hashData(weighlockCity),'01c8372802cbee2c');
- assert.equal(cityChunks.at(-2),SPOOLWAY_CHUNK);
+ assert.equal(cityChunks.at(-3),SPOOLWAY_CHUNK);
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),c.objects);
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),weighlockCity.objects);
  assert.deepEqual(city.launchPads,[...weighlockCity.launchPads,...c.launchPads]);

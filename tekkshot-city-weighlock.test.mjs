@@ -11,7 +11,7 @@ import {routeWitness} from './tekkshot-city-condensate-witness.mjs';
 const prefix='weighlock-court-';
 test('Weighlock Court has a solid scale, two actual steep cheeks, and a connected grip apron; v29 is byte-identical in replay identity',()=>{
  const chunk=buildWeighlockCourt(),world=compileCollisionWorld(city),before=compileCollisionWorld(flumeCity);
- assert.equal(cityChunks.at(-3),WEIGHLOCK_CHUNK);
+ assert.equal(cityChunks.at(-4),WEIGHLOCK_CHUNK);
  assert.equal(hashData(flumeCity),'5725000e6b640182');
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),flumeCity.objects);
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),chunk.objects);

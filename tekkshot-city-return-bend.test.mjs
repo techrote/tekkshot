@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,spoolwayCity,cityChunks} from './tekkshot-city.mjs';
+import {returnBendCity as city,spoolwayCity,cityChunks} from './tekkshot-city.mjs';
 import {RETURN_BEND_CHUNK,buildReturnBend} from './tekkshot-city-return-bend.mjs';
 import {driver} from './tekkshot-city-condensate-witness.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
@@ -9,7 +9,7 @@ const prefix='return-bend-';
 test('continuous native bend adds only 24 physical triangles; v31 remains exact',()=>{
  const w=compileCollisionWorld(city),old=compileCollisionWorld(spoolwayCity),newObjects=buildReturnBend().objects;
  assert.equal(hashData(spoolwayCity),'e066af3c3cc38568');
- assert.equal(cityChunks.at(-1),RETURN_BEND_CHUNK);
+ assert.equal(cityChunks.at(-2),RETURN_BEND_CHUNK);
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),spoolwayCity.objects);
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),newObjects);
  assert.deepEqual(w.records.filter(r=>!r.object.id.startsWith(prefix)),old.records);

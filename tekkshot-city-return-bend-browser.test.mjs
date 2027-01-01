@@ -3,7 +3,7 @@ import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {readFile} from 'node:fs/promises';
-import {city,spoolwayCity} from './tekkshot-city.mjs';
+import {city as latestCity,returnBendCity as city,spoolwayCity} from './tekkshot-city.mjs';
 import {driver} from './tekkshot-city-condensate-witness.mjs';
 import {hashData} from './replay.mjs';
 import {prepareTekkshotPlayback} from './tekkshot-replay.mjs';
@@ -37,15 +37,15 @@ try{
  await page.goto(origin+'/tekkshot.html?map=city&renderer=webgl');
  const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:180000});
  await wait(()=>!document.querySelector('#keyboard').disabled);
- const actual=await page.evaluate(async()=>{const {city,spoolwayCity}=await import('./tekkshot-city.mjs'),{hashData}=await import('./replay.mjs');const gl=document.createElement('canvas').getContext('webgl2'),ext=gl?.getExtension('WEBGL_debug_renderer_info');return {hashes:[city,spoolwayCity].map(hashData),renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null};});
- assert.deepEqual(actual.hashes,['992f061169d0dd8d','e066af3c3cc38568']);assert.deepEqual(actual.hashes,[hashData(city),hashData(spoolwayCity)]);
+ const actual=await page.evaluate(async()=>{const {city,returnBendCity,spoolwayCity}=await import('./tekkshot-city.mjs'),{hashData}=await import('./replay.mjs');const gl=document.createElement('canvas').getContext('webgl2'),ext=gl?.getExtension('WEBGL_debug_renderer_info');return {hashes:[city,returnBendCity,spoolwayCity].map(hashData),renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null};});
+ assert.deepEqual(actual.hashes,['b47d0c319800055d','992f061169d0dd8d','e066af3c3cc38568']);assert.deepEqual(actual.hashes,[hashData(latestCity),hashData(city),hashData(spoolwayCity)]);
  assert.match(actual.renderer,/swiftshader/i);
  const rows=[];
- for(const [kind,w] of [['Archived',flat],['Current',bank]]){
+ for(const [kind,w] of [['Archived',flat],['Archived bank',bank]]){
   const {raw}=w;
   await page.locator('#loadreplay').setInputFiles({name:'bend.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(raw))});
   await wait(key=>/Local .*verified/.test(document.querySelector('#notice').textContent)&&document.querySelector('#replayinfo').textContent.includes(key),raw.identity.key);
-  assert.ok((await page.locator('#replayinfo').textContent()).includes(kind+' layout'));
+  assert.ok((await page.locator('#replayinfo').textContent()).includes('Archived layout'));
   // Observe the actual browser HUD, not a simulated or injected pose.
   await page.evaluate(()=>{
    globalThis.bendHUD=[];globalThis.bendObserver?.disconnect();
@@ -56,15 +56,15 @@ try{
    });bendObserver.observe(pos,{subtree:true,childList:true,characterData:true});
   });
   await page.click('#playreplay');
-  await wait(key=>document.body.classList.contains('playing')&&document.querySelector('#notice').textContent.includes('Watching '+key),kind.toLowerCase()+' replay: '+raw.identity.key);
+  await wait(key=>document.body.classList.contains('playing')&&document.querySelector('#notice').textContent.includes('Watching '+key),'archived replay: '+raw.identity.key);
   await wait(()=>{const p=document.querySelector('#position').textContent.replace('XYZ ','').split(',').map(Number);return p[0]>1050&&p[0]<1200&&p[2]>845&&p[2]<980;});
-  if(process.env.TEKKSHOT_BEND_CAPTURE&&kind==='Current')await page.screenshot({path:process.env.TEKKSHOT_BEND_CAPTURE});
+  if(process.env.TEKKSHOT_BEND_CAPTURE&&kind==='Archived bank')await page.screenshot({path:process.env.TEKKSHOT_BEND_CAPTURE});
   await wait(({key,final,ticks})=>!document.body.classList.contains('playing')&&document.querySelector('#identity').textContent.includes(key+' / REPLAY '+ticks+'/'+ticks)&&document.querySelector('#notice').textContent.includes('Replay finished:')&&document.querySelector('#notice').textContent.includes(final),{key:raw.identity.key,final:raw.final,ticks:raw.ticks});
   const samples=await page.evaluate(()=>{bendObserver.disconnect();return bendHUD;});
   assert.ok(samples.length>=10);
   const maxY=Math.max(...samples.map(s=>s[0][1])),end=(await page.locator('#position').textContent()).replace('XYZ ','').split(',').map(Number);
   assert.ok(Math.hypot(...end.map((v,i)=>v-w.final[i]))<.10,JSON.stringify({end,expected:w.final}));
-  assert.ok(kind==='Current'?maxY>30:maxY<=16.1,JSON.stringify({kind,maxY}));
+  assert.ok(kind==='Archived bank'?maxY>30:maxY<=16.1,JSON.stringify({kind,maxY}));
   rows.push({kind,identity:raw.identity.sceneHash,tapeTicks:raw.ticks,turnTicks:w.ticks,final:raw.final,hudSamples:samples.length,hudMaxY:maxY,peak:w.peak,end,contacts:w.contacts.length});
   console.log('BEND',JSON.stringify(rows.at(-1)));
  }
@@ -75,7 +75,7 @@ try{
  await page.keyboard.press('Escape');
  const [download]=await Promise.all([page.waitForEvent('download'),page.click('#savereplay')]);
  const live=JSON.parse(await readFile(await download.path(),'utf8'));assert.equal(live.identity.sceneHash,actual.hashes[0]);
- const replay=prepareTekkshotPlayback(JSON.stringify(live),city);while(!replay.done)replay.step();assert.equal(replay.final,live.final);
+ const replay=prepareTekkshotPlayback(JSON.stringify(live),latestCity);while(!replay.done)replay.step();assert.equal(replay.final,live.final);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log('PASS',JSON.stringify({browser:browser.version(),renderer:actual.renderer,hashes:actual.hashes,live:{start,moved,ticks:live.ticks,final:live.final},errors,external}));
 }finally{await browser?.close();server.kill();}
