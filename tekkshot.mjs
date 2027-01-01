@@ -12,6 +12,7 @@ import {createFlightFeedback} from './tekkshot-flight-hud.mjs';
 import {loadHudMode,saveHudMode,toggleHudMode} from './tekkshot-hud.mjs';
 import {DEFAULT_LOOK,loadLook,saveLook,mouseLook,keyboardLook,validateLook} from './tekkshot-look.mjs';
 import {createLandingCoach,landingCoachText} from './tekkshot-landing-coach.mjs';
+import {momentumGuide,jetRampLabel} from './tekkshot-momentum-guide.mjs';
 import {createMovementCombo} from './tekkshot-combo.mjs';
 import {createPaceDrill,paceDrillText} from './tekkshot-pacing.mjs';
 import {createExhibition,exhibitionBest,recordExhibition} from './tekkshot-exhibition.mjs';
@@ -253,6 +254,12 @@ function updateSurveyHUD(){
 function updateHUD(){
   const s=sim.state,p=sim.settings.tekkshotProfile;
   $('speed').textContent=Math.hypot(s.velocity[0],s.velocity[2]).toFixed(1);
+  const momentum=momentumGuide(s);
+  $('momentum-arrow').hidden=!momentum.active;
+  $('momentum-arrow').style.transform='rotate('+momentum.angle.toFixed(1)+'deg)';
+  $('momentum-label').textContent=momentum.label;
+  $('jet-ramp-readout').hidden=!s.tekkshotFlight;
+  if(s.tekkshotFlight)$('jet-ramp-readout').textContent=jetRampLabel(s.tekkshotFlight);
   $('drive').textContent=s.contact+' // '+(p?(sr50Down()?'SR50':'SR40'):'CLASSIC');
   if(s.tekkshotCrouched)$('drive').textContent+=' / '+(s.tekkshotStandBlocked?'CROUCHED (ceiling)':'CROUCHED');
   if(s.tekkshotAction)$('drive').textContent+=' / '+s.tekkshotAction;

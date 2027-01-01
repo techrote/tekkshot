@@ -66,3 +66,9 @@ body.playing[data-hud="compact"] #survey-map{top:136px}
 }
 
 #pace-progress{color:#b4e0c5;border-top:1px solid #627c8b;margin-top:4px;padding-top:4px;max-width:360px;line-height:1.35}#pace-menu{border:1px solid #425768;padding:10px;margin:12px 0}#pace-menu p{margin-bottom:0}
+
+/* The arrow is actual camera-relative travel, not an input/simulation hint. */
+#momentum-guide{display:flex;align-items:center;gap:6px;min-height:21px;color:#c4e9f0;font-size:12px;line-height:1.25;margin:3px 0}
+#momentum-arrow{display:inline-block;flex:0 0 17px;text-align:center;font-size:19px;line-height:19px;color:#ffd58e;transform-origin:center}
+#momentum-arrow[hidden],#jet-ramp-readout[hidden]{display:none}
+#jet-ramp-readout{font-size:11px;color:#a6d9e3;line-height:1.25}
