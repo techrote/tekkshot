@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,flumeCity,cityChunks} from './tekkshot-city.mjs';
+import {weighlockCity as city,flumeCity,cityChunks} from './tekkshot-city.mjs';
 import {WEIGHLOCK_CHUNK,buildWeighlockCourt} from './tekkshot-city-weighlock.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
 import {validateLaunchPads} from './tekkshot-flight-systems.mjs';
@@ -11,7 +11,7 @@ import {routeWitness} from './tekkshot-city-condensate-witness.mjs';
 const prefix='weighlock-court-';
 test('Weighlock Court has a solid scale, two actual steep cheeks, and a connected grip apron; v29 is byte-identical in replay identity',()=>{
  const chunk=buildWeighlockCourt(),world=compileCollisionWorld(city),before=compileCollisionWorld(flumeCity);
- assert.equal(cityChunks.at(-1),WEIGHLOCK_CHUNK);
+ assert.equal(cityChunks.at(-2),WEIGHLOCK_CHUNK);
  assert.equal(hashData(flumeCity),'5725000e6b640182');
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),flumeCity.objects);
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),chunk.objects);
@@ -29,7 +29,7 @@ test('Weighlock Court has a solid scale, two actual steep cheeks, and a connecte
 });
 for(const hz of [66,100])test(hz+' Hz voluntary deck launch, mirrored cheek surf, grade approach and neutral bypass',()=>{
  for(const arm of ['north','west','east']){
-  const yes=weighlockWitness(hz,arm),no=weighlockWitness(hz,arm,city,false);
+  const yes=weighlockWitness(hz,arm,city),no=weighlockWitness(hz,arm,city,false);
   assert.equal(yes.launches,1);assert.ok(yes.landed);assert.equal(yes.d.s.state.contact,'GROUND');assert.deepEqual(yes.other,[]);
   if(arm==='north'){
    assert.deepEqual(yes.contacts,['weighlock-court-deck','weighlock-court-south-lip']);assert.ok(Math.abs(yes.landed[1]-52)<.02);
