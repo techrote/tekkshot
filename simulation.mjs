@@ -369,7 +369,7 @@ export function createSimulation(compiled,options={}) {
     if(tekkGround) {
       const pose=grounded&&groundBody?sample(groundBody,startTime):null,bodyVelocity=pose?pointVelocity(state.position,pose):[0,0,0],relative=sub(state.velocity,bodyVelocity),friction=lastSurface==='ice'?.25:lastSurface==='grip'?8:4;
       const wallSupport=wallSupportAt(startTime,wish);
-      const driven=tekkGround.step({velocity:relative,grounded,forward,strafe,yaw:state.yaw,pitch:state.pitch,input,wallSupport,carrier:bodyVelocity,airCap:movement.airSpeedCap,airBudget:movement.airAcceleration*250*dt,friction:friction*movement.groundFrictionScale,acceleration:lastSurface==='grip'?movement.groundAcceleration*1.6:movement.groundAcceleration,jumpImpulse:movement.jumpImpulse,gravity});
+      const driven=tekkGround.step({velocity:relative,grounded,forward,strafe,yaw:state.yaw,pitch:state.pitch,input,wallSupport,carrier:bodyVelocity,airCap:movement.airSpeedCap,airBudget:movement.airAcceleration*250*dt,friction:friction*movement.groundFrictionScale,acceleration:lastSurface==='grip'?movement.groundAcceleration*1.6:movement.groundAcceleration,jumpImpulse:movement.jumpImpulse,gravity,crouched:state.tekkshotCrouched});
       if(driven){state.velocity=add(driven.velocity,bodyVelocity);const technique=driven.jump&&state.tekkshotCrouched&&!driven.technique?'crouch-hop':driven.technique;state.tekkshotAction=technique||null;state.tekkshotWall=driven.wallId?{id:driven.wallId,normal:[...driven.wallNormal]}:null;tekkGravity=driven.gravityMultiplier??1;if(driven.thrust)event('rocket',{}, {thrust:driven.thrust});if(driven.jump){state.contact='AIR';groundBody=null;event('jump',{}, {approachSpeed:driven.approachSpeed,alignment:driven.alignment,bonus:driven.bonus,verticalBonus:driven.verticalBonus,technique,launchSpeed:driven.launchSpeed});}}
       else if(dot(wish,wish)>0)state.velocity=accelerate(state.velocity,wish,movement.airSpeedCap,movement.airAcceleration*250*dt);
     } else {
@@ -388,7 +388,7 @@ export function createSimulation(compiled,options={}) {
       if(edge){
         const pad=nearbyLaunchPad(launchPads,state.position);
         if(pad){
-          state.velocity=scale(pad.direction,pad.speed);state.contact='AIR';groundBody=null;
+          state.velocity=scale(pad.direction,pad.speed);state.contact='AIR';groundBody=null;tekkGround.cancelEdgeGrace?.();
           state.tekkshotAction='launch-pad';event('launch-pad',pad,{speed:pad.speed});
         }
       }

@@ -10,7 +10,7 @@ const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
 /** A separate, strictly validated identity. The inherited movement profile is not reinterpreted. */
 export function validateTekkshotProfile(value) {
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid Tekkshot movement profile');
-  const optional=['rocketHeldPulse','glideAirbrake','unifiedStance'].filter(name=>Object.hasOwn(value,name));
+  const optional=['rocketHeldPulse','glideAirbrake','unifiedStance','flightCoyote'].filter(name=>Object.hasOwn(value,name));
   const hasFlight=Object.hasOwn(value,'flightSuite');
   if(Object.keys(value).length!==Object.keys(TEKKSHOT_DEFAULT).length+optional.length+Number(hasFlight)||
     optional.some(name=>typeof value[name]!=='boolean'))throw Error('Invalid Tekkshot movement profile');
@@ -25,6 +25,7 @@ export function validateTekkshotProfile(value) {
   // replay identity; only explicitly enabled custom profiles gain fields.
   for(const name of optional)if(value[name]===true)result[name]=true;
   if(hasFlight)result.flightSuite=validateFlightSuite(value.flightSuite);
+  if(result.flightCoyote&&!result.flightSuite)throw Error('Flight edge grace requires the modern flight suite');
   return Object.freeze(result);
 }
 const normalize=v=>sharedNormalize(v,math);
@@ -65,7 +66,7 @@ export function createTekkshotGroundController(profile,dt) {
   // Edges/timers are simulation state private to this versioned profile.
   function clearInput(){held=false;buffer=0;groundSeconds=0;lockYaw=null;priorSr50=false;slideRequested=false;sliding=false;coyote=0;bufferCtrl=false;rocketHeld=false;stanceHeld=false;jets?.clear();}
   function reset(){clearInput();rocketWait=0;bulletUsed=false;jets?.reset();}
-  function step({velocity,grounded,forward,strafe,yaw,pitch=0,input,friction,acceleration,jumpImpulse,wallSupport=null,airCap,airBudget,carrier=[0,0,0],gravity=800}){
+  function step({velocity,grounded,forward,strafe,yaw,pitch=0,input,friction,acceleration,jumpImpulse,wallSupport=null,airCap,airBudget,carrier=[0,0,0],gravity=800,crouched=false}){
     const sr50=Boolean(input.sr50);
     const rocketPressed=Boolean(input.rocket),rocketEdge=rocketPressed&&!rocketHeld;rocketHeld=rocketPressed;rocketWait=Math.max(0,rocketWait-dt);
     if(sr50&&!priorSr50)lockYaw=yaw;
@@ -86,13 +87,19 @@ export function createTekkshotGroundController(profile,dt) {
     stanceHeld=ctrl;slideRequested=slideRequest;
     const slideWish=directional?wish:normalize(planar);
     if(unified){if(!ctrl||!moving)sliding=false;if(slideEdge)sliding=true;}
-    if(grounded){coyote=profile.coyoteSeconds;groundSeconds+=dt;bulletUsed=false;}
+    // Modern edge grace is armed only by a real standing support. A legs-up
+    // crouch or blocked stand cannot turn its short drop into another jump.
+    if(flight&&profile.flightCoyote&&(ctrl||crouched))coyote=0;
+    if(grounded){coyote=flight&&profile.flightCoyote&&(ctrl||crouched)?0:profile.coyoteSeconds;groundSeconds+=dt;bulletUsed=false;}
     else {groundSeconds=0;if(!unified)sliding=false;}
     const manual=edge||buffer>0,bullet=unified?(ctrl&&(edge||bufferCtrl)):(edge?ctrl:bufferCtrl);
     // A fresh bullet jump is available once per airtime, including after a
     // conventional jump or a fall; the crouch key must still be held.
     const bulletFire=unified&&manual&&bullet&&!bulletUsed;
-    const fire=bulletFire||(grounded?(manual||(profile.autoBhop&&pressed&&!ctrl)):(!flight&&manual&&coyote>0));
+    // Modern flight uses a new Space edge, never buffered/held Space,
+    // during the small support-loss window. Late inputs still thrust normally.
+    const modernCoyote=Boolean(flight&&profile.flightCoyote&&!grounded&&edge&&!ctrl&&!crouched&&velocity[1]<=0&&coyote>1e-8);
+    const fire=bulletFire||modernCoyote||(grounded?(manual||(profile.autoBhop&&pressed&&!ctrl)):(!flight&&manual&&coyote>0));
     jets?.contact(grounded);
     const jet=jets?.step({forward:!!input.forwardJet,vertical:!grounded&&pressed&&!fire,gravity});
     const applyJets=v=>jet?add(add(v,scale(af,jet.forwardImpulse)),[0,jet.verticalImpulse,0]):v;
@@ -189,5 +196,5 @@ export function createTekkshotGroundController(profile,dt) {
     result[1]=jumpImpulse+verticalBonus;groundSeconds=0;
     return {velocity:applyJets(result),jump:true,technique:grounded?null:'coyote',approachSpeed:speed,alignment,bonus:horizontalBonus,verticalBonus};
   }
-  return {step,reset,clearInput,...(jets?{flightStatus:jets.status}:{})};
+  return {step,reset,clearInput,...(jets?{flightStatus:jets.status}:{}),...(flight&&profile.flightCoyote?{cancelEdgeGrace:()=>{coyote=0;}}:{})};
 }
