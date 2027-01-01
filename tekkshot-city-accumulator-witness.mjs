@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {city} from './tekkshot-city.mjs';
 import {driver} from './tekkshot-city-condensate-witness.mjs';
 const prefix='accumulator-court-';
-export function accumulatorWitness(hz,held=.2){
- const d=driver(hz,city);d.move([-950,94]);
+export function accumulatorWitness(hz,held=.2,scene=city){
+ const d=driver(hz,scene);d.move([-950,94]);
  function hop(trigger,id,height){
   let start=-1;
   for(let i=0;i<hz*4;i++){

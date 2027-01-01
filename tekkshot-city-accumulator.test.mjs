@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,reelBridgeCity,cityChunks} from './tekkshot-city.mjs';
+import {accumulatorCity as city,reelBridgeCity,cityChunks} from './tekkshot-city.mjs';
 import {ACCUMULATOR_CHUNK,buildAccumulatorCourt} from './tekkshot-city-accumulator.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
 import {accumulatorWitness} from './tekkshot-city-accumulator-witness.mjs';
@@ -32,7 +32,7 @@ for(const hz of [66,100])test(hz+' Hz: two physical jet crowns, ground return, u
  assert.ok(tap.stats().maxY<62&&tap.s.state.position[0]>-1015);
  assert.ok(blocked.has(prefix+'east-vessel'));
  assert.ok(tap.s.state.position[1]<16.02);
- const {d,first,second}=accumulatorWitness(hz);
+ const {d,first,second}=accumulatorWitness(hz,.2,city);
  const grade=routeWitness(hz,'accumulatorGrade',city);assert.ok(grade.stats().maxY<16.02);
  const raw=d.run.exportReplay(),{scene,playback}=prepareTekkshotPlaybackForScenes(JSON.stringify(raw),[city,reelBridgeCity]);
  assert.equal(scene,city);while(!playback.done)playback.step();assert.equal(playback.final,raw.final);
