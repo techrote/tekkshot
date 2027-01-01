@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {createTekkshotRun,prepareTekkshotPlaybackForScenes,TEKKSHOT_REPLAY_LIMITS} from './tekkshot-replay.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
 import {TEKKSHOT_FLIGHT_DEFAULT} from './tekkshot-flight-systems.mjs';
-import {city,slipbankCity,legacyCity} from './tekkshot-city.mjs';
+import {city,counterflowCity,slipbankCity,legacyCity} from './tekkshot-city.mjs';
 import {yard,legacyYard} from './tekkshot-yard.mjs';
 import {chain} from './tekkshot-chain.mjs';
 const modern={...TEKKSHOT_DEFAULT,unifiedStance:true,flightSuite:TEKKSHOT_FLIGHT_DEFAULT};
-const fixtures=[[city,[city,slipbankCity,legacyCity],modern],[slipbankCity,[city,slipbankCity,legacyCity],modern],[legacyCity,[city,slipbankCity,legacyCity],TEKKSHOT_DEFAULT],[yard,[yard,legacyYard],modern],[legacyYard,[yard,legacyYard],TEKKSHOT_DEFAULT],[chain,[chain],modern]];
+const fixtures=[[city,[city,counterflowCity,slipbankCity,legacyCity],modern],[counterflowCity,[city,counterflowCity,slipbankCity,legacyCity],modern],[slipbankCity,[city,counterflowCity,slipbankCity,legacyCity],modern],[legacyCity,[city,counterflowCity,slipbankCity,legacyCity],TEKKSHOT_DEFAULT],[yard,[yard,legacyYard],modern],[legacyYard,[yard,legacyYard],TEKKSHOT_DEFAULT],[chain,[chain],modern]];
 const runFor=(scene,hz,profile)=>{
  const run=createTekkshotRun(scene,{hz,launch:0,tekkshotProfile:profile});for(let i=0;i<hz;i++)run.step({forward:1});
  for(let i=0;i<hz;i++)run.step({forward:1,strafe:1,jump:i===2,glide:i>hz/2});return run.exportReplay();
@@ -21,13 +21,13 @@ for(const hz of [66,100]){
 }
 test('unknown scene does not become an arbitrary or cross-map scene',()=>{
  const raw=runFor(yard,66,modern);
- assert.throws(()=>prepareTekkshotPlaybackForScenes(JSON.stringify(raw),[city,slipbankCity,legacyCity]),/identity mismatch/);
+ assert.throws(()=>prepareTekkshotPlaybackForScenes(JSON.stringify(raw),[city,counterflowCity,slipbankCity,legacyCity]),/identity mismatch/);
  raw.identity.sceneHash='0000000000000000';
  assert.throws(()=>prepareTekkshotPlaybackForScenes(JSON.stringify(raw),[yard,legacyYard]),/identity mismatch/);
  assert.throws(()=>prepareTekkshotPlaybackForScenes('x'.repeat(TEKKSHOT_REPLAY_LIMITS.bytes+1),[yard]),/size limit/);
 });
 test('matched archived hash does not bypass full identity/checkpoint/frame validation',()=>{
- const raw=runFor(slipbankCity,100,modern),scenes=[city,slipbankCity,legacyCity],reject=(patch,pattern)=>{
+ const raw=runFor(slipbankCity,100,modern),scenes=[city,counterflowCity,slipbankCity,legacyCity],reject=(patch,pattern)=>{
   const changed=structuredClone(raw);patch(changed);assert.throws(()=>prepareTekkshotPlaybackForScenes(JSON.stringify(changed),scenes),pattern);
  };
  reject(r=>r.identity.key='tekkshot1-0000000000000000',/identity mismatch/);

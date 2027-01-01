@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {createTekkshotRun,prepareTekkshotPlayback} from './tekkshot-replay.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
 import {TEKKSHOT_FLIGHT_DEFAULT} from './tekkshot-flight-systems.mjs';
-import {city,slipbankCity,legacyCity} from './tekkshot-city.mjs';
+import {city,counterflowCity,slipbankCity,legacyCity} from './tekkshot-city.mjs';
 import {yard,legacyYard} from './tekkshot-yard.mjs';
 const profile={...TEKKSHOT_DEFAULT,unifiedStance:true,flightSuite:TEKKSHOT_FLIGHT_DEFAULT};
 const fixture=(scene,hz,p=profile)=>{
@@ -33,7 +33,7 @@ try{
   assert.ok(await page.locator('#playreplay').isEnabled(),await page.locator('#notice').textContent());
  };
  const snapshots=[];
- for(const [scene,hz,p] of [[legacyCity,66,{...TEKKSHOT_DEFAULT,unifiedStance:true}],[slipbankCity,100,profile]]){
+ for(const [scene,hz,p] of [[legacyCity,66,{...TEKKSHOT_DEFAULT,unifiedStance:true}],[slipbankCity,100,profile],[counterflowCity,66,profile]]){
   const run=fixture(scene,hz,p);await expectImport(run);
   assert.match(await page.locator('#replayinfo').textContent(),/Archived layout/);
   assert.ok((await page.locator('#replayinfo').textContent()).includes(scene.id));

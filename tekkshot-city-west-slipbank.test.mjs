@@ -12,7 +12,7 @@ const oldIdentity={66:'tekkshot1-6d71f379b403721d',100:'tekkshot1-4fe69a2ea8abcb
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const safe=s=>{assert.equal(s.invalid,false);assert.equal(s.falls,0);assert.equal(s.teleports,0);assert.equal(s.metrics.budgetHits,0);};
 test('city-specific apron: identical prior objects, two real surf banks, no solid markers/triggers; previous descriptor remains explicit',()=>{
- assert.equal(cityChunks.at(-2),WEST_SLIPBANK_CHUNK);
+ assert.equal(cityChunks.at(-3),WEST_SLIPBANK_CHUNK);
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),chunk.objects);
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),legacyCity.objects);
  assert.deepEqual(city.launchPads,chunk.launchPads);
