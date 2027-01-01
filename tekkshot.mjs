@@ -156,7 +156,7 @@ function initPresentation(){
   const flightKind=$('exhibition-kind').value==='flight'&&modern()&&activeScene.launchPads?.length;
   exhibition=recording&&$('exhibition-enabled').checked&&!flightKind?createExhibition(recording.identity):null;
   flightCircuit=recording&&$('exhibition-enabled').checked&&flightKind?createFlightCircuit(recording.identity):null;exhibitionSave=null;
-  combo=recording&&($('combo-enabled').checked||exhibition)?createMovementCombo(recording.identity.hz):null;
+  combo=recording&&($('combo-enabled').checked||exhibition)?createMovementCombo(recording.identity.hz,{flight:modern()}):null;
   trial=chainProgress&&recording&&$('trial-enabled').checked?createSpindleTrial(recording.identity):null;trialSave=null;
   presentation=createPresentationBuffer(sim.state);speedLens.reset(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=ctrlModifier=false;pressed.clear();pressedMouse.clear();
   $('launch').textContent='No launch recorded';updateTrialRecords();updateExhibitionRecords();updatePassportRecords();updateCourierRecords();updateHUD();
@@ -201,7 +201,7 @@ function updateExhibitionRecords(){
  if(flightKind){const f=recording?flightCircuitBest(local(),recording.identity):null;
   $('exhibition-records').textContent=f?'Flight circuit local best • '+(f.ticks/f.hz).toFixed(2)+' s':'No completed local flight circuit for this profile/map.';return;}
  const best=recording?exhibitionBest(local(),recording.identity):null;
- $('exhibition-records').textContent=best?'Local best • '+best.points+' pts / '+(best.ticks/best.hz).toFixed(2)+' s':recording?'No completed local exhibition for this profile/map.':'Local exhibition requires a live Tekkshot profile.';
+ $('exhibition-records').textContent=best?'Local best • '+best.points+' pts / '+(best.ticks/best.hz).toFixed(2)+' s':recording?(modern()?'No completed modern flight-style exhibition for this profile/map.':'No completed local exhibition for this profile/map.'):'Local exhibition requires a live Tekkshot profile.';
 }
 function updatePassportRecords(){
  const list=$('passport-records'),visited=activeMap==='city'&&recording?(passport?.result.visited||readPassport(local(),recording.identity.sceneHash)):[];
