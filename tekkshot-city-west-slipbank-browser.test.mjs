@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import {prepareTekkshotPlayback} from './tekkshot-replay.mjs';
+import {city,legacyCity} from './tekkshot-city.mjs';
+import {hashData} from './replay.mjs';
+const server=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'0'},stdio:['ignore','pipe','inherit']});
+let browser;
+try {
+ const [ready]=await once(server.stdout,'data'),origin=String(ready).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];assert.ok(origin);
+ browser=await chromium.launch({headless:true,executablePath:process.env.TEKKSHOT_BROWSER||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const context=await browser.newContext({viewport:{width:1280,height:800},acceptDownloads:true}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:25000});
+ const pos=()=>page.locator('#position').textContent();
+ await page.goto(origin+'/tekkshot.html?map=city&renderer=webgl');await wait(()=>!document.querySelector('#keyboard').disabled);
+ assert.equal(await page.locator('#flight-enabled').isChecked(),true);
+ const actual=await page.evaluate(async()=>{const {city,legacyCity}=await import('/tekkshot-city.mjs');const {hashData}=await import('/replay.mjs');return [hashData(city),hashData(legacyCity)];});
+ assert.deepEqual(actual,[hashData(city),hashData(legacyCity)],'Node/browser city identity');
+ await page.click('#keyboard');await page.keyboard.down('s');await wait(()=>Number(document.querySelector('#position').textContent.split(',')[2])>=945);await page.keyboard.up('s');await page.waitForTimeout(500);
+ await page.keyboard.down('a');await wait(()=>Number(document.querySelector('#position').textContent.match(/XYZ ([^,]+)/)[1])<=-1000);await page.keyboard.up('a');await page.waitForTimeout(450);
+ await wait(()=>/E: Launch west-slipbank-launch-northward/.test(document.querySelector('#flight-feedback').textContent));
+ console.log('approach '+await pos());
+ assert.equal(await page.locator('#launch').textContent(),'No launch recorded');
+ await page.keyboard.press('e');await wait(()=>/Launch pad west-slipbank-launch-northward/.test(document.querySelector('#launch').textContent));
+ await wait(()=>/^SURF/.test(document.querySelector('#drive').textContent));console.log('surf '+await pos());
+ await wait(()=>/^GROUND/.test(document.querySelector('#drive').textContent));console.log('land '+await pos());
+ await page.waitForTimeout(450);
+ await page.keyboard.down('d');await wait(()=>Number(document.querySelector('#position').textContent.match(/XYZ ([^,]+)/)[1])>=-975);await page.keyboard.up('d');await page.waitForTimeout(400);
+ await page.keyboard.down('s');await wait(()=>Number(document.querySelector('#position').textContent.split(',')[2])>=825);await page.keyboard.up('s');await page.waitForTimeout(400);
+ assert.match(await page.locator('#drive').textContent(),/^GROUND/);const final=await pos();console.log('return '+final);
+ await page.keyboard.press('Escape');
+ const [download]=await Promise.all([page.waitForEvent('download'),page.click('#savereplay')]);const run=JSON.parse(await readFile(await download.path(),'utf8'));
+ const replay=prepareTekkshotPlayback(JSON.stringify(run),city);while(!replay.done)replay.step();assert.equal(replay.final,run.final);assert.ok(run.identity.profile.flightSuite);assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({browser:'Chrome SwiftShader',sceneHash:actual[0],legacyHash:actual[1],ticks:run.ticks,final,errors}));
+} finally {await browser?.close();server.kill();}

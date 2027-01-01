@@ -20,7 +20,9 @@ import {buildCitySignage} from './tekkshot-city-signage.mjs';
 import {buildCoolingWheel} from './tekkshot-city-cooling-wheel.mjs';
 import {SOUTH_MANIFOLD_CHUNK,buildSouthManifold} from './tekkshot-city-south-manifold.mjs';
 import {RIVET_HOLLOW_CHUNK,buildRivetHollow} from './tekkshot-city-rivet-hollow.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-rivet-hollow-v19';
+import {WEST_SLIPBANK_CHUNK,buildWestSlipbank} from './tekkshot-city-west-slipbank.mjs';
+export const LEGACY_CITY_ID='tekkshot-city-sump-junction-rivet-hollow-v19';
+export const CITY_ID='tekkshot-city-sump-junction-west-slipbank-v20';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -191,7 +193,9 @@ objects.push(...buildCitySignage(objects));
 objects.push(...buildCoolingWheel(objects));
 const southManifold=buildSouthManifold();objects.push(...southManifold.objects);const sm=southManifold.landmarks;
 const rivetHollow=buildRivetHollow();objects.push(...rivetHollow.objects);const rh=rivetHollow.landmarks;
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK,SOUTH_MANIFOLD_CHUNK,RIVET_HOLLOW_CHUNK]);
+const legacyObjects=Object.freeze([...objects]);
+const slipbank=buildWestSlipbank();objects.push(...slipbank.objects);
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK,SOUTH_MANIFOLD_CHUNK,RIVET_HOLLOW_CHUNK,WEST_SLIPBANK_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
@@ -250,4 +254,5 @@ export const cityWaypoints=Object.freeze({
  exchangeBlocked:[[-950,850],[0,850],[0,560],[390,560]],
  blocked:[[-950,850],[-600,850],[-600,500]]
 });
-export const city=Object.freeze({id:CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:Object.freeze(objects)});
+export const legacyCity=Object.freeze({id:LEGACY_CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:legacyObjects});
+export const city=Object.freeze({id:CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:Object.freeze(objects),launchPads:Object.freeze(slipbank.launchPads)});

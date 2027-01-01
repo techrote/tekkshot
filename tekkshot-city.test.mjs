@@ -28,8 +28,8 @@ test('shared collision scene owns every structural descriptor and decorative par
   assert.ok(Number.isInteger(object.color));
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
- assert.equal(world.triangles,84);
- assert.equal(world.records.length,304,'nine new Rivet Hollow physical records; detail remains render-only');
+ assert.equal(world.triangles,92);
+ assert.equal(world.records.length,312,'eight additional West Slipbank native triangle records; markers remain render-only');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });
