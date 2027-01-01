@@ -1,7 +1,7 @@
 import {createSimulation} from './simulation.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
 import {createTekkshotRun,prepareTekkshotPlaybackForScenes,TEKKSHOT_REPLAY_LIMITS} from './tekkshot-replay.mjs';
-import {TEKKSHOT_PRESETS,TEKKSHOT_SETTINGS_LIMIT,settingsForProfile,parseTekkshotSettings,loadTekkshotSettings,saveTekkshotSettings} from './tekkshot-profiles.mjs';
+import {TEKKSHOT_PRESETS,TEKKSHOT_SETTINGS_LIMIT,settingsForProfile,parseTekkshotSettings,loadTekkshotSettings,saveTekkshotSettings,runtimeTekkshotProfile} from './tekkshot-profiles.mjs';
 import * as yardScenes from './tekkshot-yard.mjs';
 import {TEKKSHOT_FLIGHT_DEFAULT,nearbyLaunchPad} from './tekkshot-flight-systems.mjs';
 const {yard}=yardScenes,legacyYard=yardScenes.legacyYard??yard;
@@ -136,8 +136,8 @@ function changeSettings(value){
 }
 function newSimulation(){
   ++importRevision;if(playbackScene&&playbackScene!==activeScene)world.load(activeScene,{name:activeScene.name,mode:"lab",theme:0});playback=null;playbackScene=null;$('location').textContent=locationLabel;
-  const options={hz:settings.hz,launch:0,...(settings.profile?{tekkshotProfile:{...settings.profile,unifiedStance:true,flightSuite:settings.profile.flightSuite??flightDefault}}: {})};
-  if(options.tekkshotProfile?.flightSuite===false)delete options.tekkshotProfile.flightSuite;
+  const profile=runtimeTekkshotProfile(settings.profile,flightDefault);
+  const options={hz:settings.hz,launch:0,...(profile?{tekkshotProfile:profile}: {})};
   recording=options.tekkshotProfile?createTekkshotRun(activeScene,options):null;sim=recording?.sim||createSimulation(activeScene,options);$('savereplay').disabled=!recording;
   $('pace-enabled').disabled=!recording;
   $('combo-enabled').disabled=$('landing-coach-enabled').disabled=!recording;
@@ -395,7 +395,7 @@ try{
   $('backend').value=initialBackend;
   world=createWorldRenderer({container:$('world'),pixelRatio:1,backend:initialBackend});
   world.onCanvasChange(()=>{if(playing)pause();});
-  showHudMode(loadHudMode(local()));const lensMode=loadLensMode(local());speedLens.setMode(lensMode);$('camera-lens').value=lensMode;const bankEnabled=loadBank(local());cameraBank.setEnabled(bankEnabled);$('camera-bank').checked=bankEnabled;showLookControls(loadLook(local()));mountKeyboardLayout();showSettings(loadTekkshotSettings(local()));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
+  showHudMode(loadHudMode(local()));const lensMode=loadLensMode(local());speedLens.setMode(lensMode);$('camera-lens').value=lensMode;const bankEnabled=loadBank(local());cameraBank.setEnabled(bankEnabled);$('camera-bank').checked=bankEnabled;showLookControls(loadLook(local()));mountKeyboardLayout();showSettings(loadTekkshotSettings(local(),flightDefault!==false));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
   const ready=await world.ready;
   $('notice').textContent='Backend: '+ready.activeBackend+' | Keyboard-only: arrows look, '+[keyLabel('forward'),keyLabel('left'),keyLabel('back'),keyLabel('right')].join(' ')+' move.';
   $('play').disabled=$('keyboard').disabled=false;

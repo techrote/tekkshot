@@ -15,8 +15,11 @@ try{
  page.on('pageerror',e=>errors.push(e.message));await context.route('**/*',r=>{if(new URL(r.request().url()).origin===origin)return r.continue();external.push(r.request().url());return r.abort();});
  const wait=(f,a)=>page.waitForFunction(f,a,{timeout:30000});
  const open=async()=>{await page.goto(origin+'/tekkshot.html?renderer=webgl');await wait(()=>!document.querySelector('#keyboard').disabled);};
- await open();assert.equal(await page.isChecked('#flightcarve'),false);
- await page.check('#flightcarve');await open();assert.equal(await page.isChecked('#flightcarve'),true);
+ await open();assert.equal(await page.locator('#profile').inputValue(),'flow');assert.equal(await page.isChecked('#flightcarve'),true);
+ await page.uncheck('#flightcarve');await open();assert.equal(await page.isChecked('#flightcarve'),false);
+ await page.selectOption('#profile','tekkshot');assert.equal(await page.isChecked('#flightcarve'),false);
+ await page.selectOption('#profile','flow');await open();assert.equal(await page.isChecked('#flightcarve'),true);
+ assert.equal(await page.locator('#profile').inputValue(),'flow');
  for(const [enabled,hz] of [[true,66],[true,100],[false,66]]){
   await page.locator('#flightcarve').setChecked(enabled);await page.selectOption('#hz',String(hz));
   await page.click('#keyboard');await wait(()=>document.querySelector('#drive').textContent.startsWith('GROUND'));

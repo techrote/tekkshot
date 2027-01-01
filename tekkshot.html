@@ -22,9 +22,9 @@
 </aside>
 <div class="crosshair" aria-hidden="true">+</div>
 <section id="menu" aria-label="Movement settings">
- <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: carry earned running speed, legs-up crouch, frictionless steerable ground/air slides and powerful aim-directed bullet jumps. Hold Shift for a forward jet, Space in air for a vertical jet; each has its own three-second reserve. Hold middle mouse, side mouse (M4) or the configured glide key for unlimited descent glide. Right mouse (or SR50 key) locks SR50 drive heading. Press the configured launch key near a launch pad. Disable the flight suite below for legacy controls and movement.</p>
+ <h1>BUILD SPEED. CARRY THE LINE.</h1><p>Movement lab: carry earned running speed, legs-up crouch, frictionless steerable ground/air slides and powerful aim-directed bullet jumps. Hold Shift for a forward jet, Space in air for a vertical jet; each has its own three-second reserve. Hold middle mouse, side mouse (M4) or the configured glide key for unlimited descent glide. Right mouse (or SR50 key) locks SR50 drive heading. Press the configured launch key near a launch pad. Flow is the default for a fresh modern session: hold forward to retain earned overspeed through gentle turns. Existing saved settings are kept; select Flow to try the new default. Disable the flight suite below for legacy controls and movement.</p>
  <div class="form">
- <label>Profile <select id="profile"><option value="tekkshot">Tekkshot / accessible</option><option value="precision">Tekkshot / precision</option><option value="custom">Tekkshot / custom</option><option value="classic">Classic donor (same yard)</option></select></label>
+ <label>Profile <select id="profile"><option value="flow">Tekkshot / flow (forward carry)</option><option value="tekkshot">Tekkshot / accessible (previous)</option><option value="precision">Tekkshot / precision</option><option value="custom">Tekkshot / custom</option><option value="classic">Classic donor (same yard)</option></select></label>
  <label>Simulation <select id="hz"><option>66</option><option>100</option></select> Hz</label>
  <label>Renderer <select id="backend"><option value="webgpu">WebGPU preferred</option><option value="webgl">WebGL</option></select></label>
  <label>Play HUD <select id="hud-mode"><option value="compact">Compact (clear view)</option><option value="full">Detailed telemetry</option></select></label>
@@ -46,7 +46,7 @@
  <label>Bullet aim blend <input id="bulletblend" type="number" min="0" max="1" step=".1" value="1"></label>
  <label><input type="checkbox" id="flight-enabled" checked> New flight suite (off = legacy movement)</label>
  <label title="Fresh Space shortly after walking off a ledge jumps before the vertical jet ramps; crouch and launch pads cannot arm this window."><input type="checkbox" id="flightcoyote"> Flight edge grace (optional; uses coyote window)</label>
- <label title="W alone carries earned overspeed through gentle grounded turns. Sharp turns, releasing W, strafe, crouch, SR50 and jets retain their normal controls."><input type="checkbox" id="flightcarve"> Forward carry carve (optional)</label>
+ <label title="W alone carries earned overspeed through gentle grounded turns. Sharp turns, releasing W, strafe, crouch, SR50 and jets retain their normal controls."><input type="checkbox" id="flightcarve"> Forward carry carve (Flow default)</label>
  <label>Forward jet reserve (s) <input id="jetforwardseconds" type="number" min=".25" max="10" step=".25" value="3"></label>
  <label>Vertical jet reserve (s) <input id="jetverticalseconds" type="number" min=".25" max="10" step=".25" value="3"></label>
  <label>Forward jet ramp (s) <input id="jetforwardramp" type="number" min=".05" max="2" step=".05" value=".55"></label>
