@@ -26,7 +26,9 @@ import {RECUPERATOR_CHUNK,buildRecuperatorSwitch} from './tekkshot-city-recupera
 export const LEGACY_CITY_ID='tekkshot-city-sump-junction-rivet-hollow-v19';
 export const SLIPBANK_CITY_ID='tekkshot-city-sump-junction-west-slipbank-v20';
 export const COUNTERFLOW_CITY_ID='tekkshot-city-sump-junction-counterflow-span-v21';
-export const CITY_ID='tekkshot-city-sump-junction-recuperator-switch-v22';
+import {SWITCHGEAR_CHUNK,buildSwitchgearWeave} from './tekkshot-city-switchgear-weave.mjs';
+export const RECUPERATOR_CITY_ID='tekkshot-city-sump-junction-recuperator-switch-v22';
+export const CITY_ID='tekkshot-city-sump-junction-switchgear-weave-v23';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -203,7 +205,9 @@ const slipbankObjects=Object.freeze([...objects]);
 const counterflow=buildCounterflowSpan();objects.push(...counterflow.objects);
 const counterflowObjects=Object.freeze([...objects]);
 const recuperator=buildRecuperatorSwitch();objects.push(...recuperator.objects);
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK,SOUTH_MANIFOLD_CHUNK,RIVET_HOLLOW_CHUNK,WEST_SLIPBANK_CHUNK,COUNTERFLOW_SPAN_CHUNK,RECUPERATOR_CHUNK]);
+const recuperatorObjects=Object.freeze([...objects]);
+const switchgear=buildSwitchgearWeave();objects.push(...switchgear.objects);
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK,SOUTH_MANIFOLD_CHUNK,RIVET_HOLLOW_CHUNK,WEST_SLIPBANK_CHUNK,COUNTERFLOW_SPAN_CHUNK,RECUPERATOR_CHUNK,SWITCHGEAR_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
@@ -253,6 +257,7 @@ export const cityWaypoints=Object.freeze({
  southManifoldRecovery:[[-950,850],[-550,850],sm.return,sm.returnSlope,sm.returnLip,sm.junction,sm.eastDeck,sm.east,[-140,850]],
  rivetHollowThrough:[[-950,850],[360,850],rh.west,rh.westMouth,rh.westInside,rh.pocket,rh.eastInside,rh.eastMouth,rh.east,[1020,850]],
  rivetHollowEscape:[[-950,850],[360,850],rh.west,rh.westInside,rh.pocket,rh.street],
+ switchgearWeave:[[-950,850],[0,850],[0,-884],switchgear.landmarks.north,...switchgear.landmarks.weave,switchgear.landmarks.south,[0,-436]],
  freightClosed:[[-950,850],[-950,560],[-600,560]],
  kilnFlow:[[-950,850],[-190,850],[-140,900],[-140,1050],[-140,1140],[-100,1190],[0,1205],[100,1190],[140,1140],[140,1050],[140,930],[190,850],[400,850],[950,850]],
  kilnRound:[[-950,850],[-140,850],k.westEntry,k.westBend,k.southMid,k.eastBend,k.eastEntry,[140,850],[950,850]],
@@ -265,7 +270,8 @@ export const cityWaypoints=Object.freeze({
 export const legacyCity=Object.freeze({id:LEGACY_CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:legacyObjects});
 export const slipbankCity=Object.freeze({id:SLIPBANK_CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:slipbankObjects,launchPads:Object.freeze(slipbank.launchPads)});
 export const counterflowCity=Object.freeze({id:COUNTERFLOW_CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:counterflowObjects,launchPads:Object.freeze(slipbank.launchPads)});
-export const city=Object.freeze({id:CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:Object.freeze(objects),launchPads:Object.freeze([...slipbank.launchPads,...recuperator.launchPads])});
+export const recuperatorCity=Object.freeze({id:RECUPERATOR_CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:recuperatorObjects,launchPads:Object.freeze([...slipbank.launchPads,...recuperator.launchPads])});
+export const city=Object.freeze({id:CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:Object.freeze(objects),launchPads:recuperatorCity.launchPads});
 
 // Replay-only v22 Chromium snapshot from the published pre-fix layout. Same
 // ID and collision geometry, but six decorative yaw doubles differed. Keep
@@ -278,5 +284,5 @@ const legacyBrowserYaw=Object.freeze({
  'recuperator-switch-ring-westward-6':-22.49999999999993,
  'recuperator-switch-arrow-westward--1':-75.53764840384837,
 });
-export const recuperatorBrowserV22=Object.freeze({...city,objects:Object.freeze(city.objects.map(object=>
+export const recuperatorBrowserV22=Object.freeze({...recuperatorCity,objects:Object.freeze(recuperatorCity.objects.map(object=>
  Object.hasOwn(legacyBrowserYaw,object.id)?Object.freeze({...object,yaw:legacyBrowserYaw[object.id]}):object))});

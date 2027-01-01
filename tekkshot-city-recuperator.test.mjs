@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity,cityChunks} from './tekkshot-city.mjs';
+import {recuperatorCity as city,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity,cityChunks} from './tekkshot-city.mjs';
 import {RECUPERATOR_CHUNK,buildRecuperatorSwitch} from './tekkshot-city-recuperator.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
 import {hashData} from './replay.mjs';
@@ -15,7 +15,7 @@ const scenes=[city,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity
 const dist=(p,x,z)=>Math.hypot(p[0]-x,p[2]-z);
 const clean=s=>{assert.equal(s.invalid,false);assert.equal(s.falls,0);assert.equal(s.teleports,0);assert.equal(s.metrics.budgetHits,0);};
 test('Recuperator adds only opposed bank faces and ridge supports, retaining exact v21 recording geometry',()=>{
- assert.equal(cityChunks.at(-1),RECUPERATOR_CHUNK);
+ assert.equal(cityChunks.at(-2),RECUPERATOR_CHUNK);
  assert.equal(hashData(counterflowCity),'f96c768da41d1c71');
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),chunk.objects);
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),counterflowCity.objects);

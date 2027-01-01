@@ -29,7 +29,7 @@ test('shared collision scene owns every structural descriptor and decorative par
   if(object.size)assert.ok(object.size.every(x=>Number.isFinite(x)&&x>0),object.id);
  }
  assert.equal(world.triangles,112);
- assert.equal(world.records.length,338,'Recuperator adds sixteen surf triangles and two physical ridges; markings remain render-only');
+ assert.equal(world.records.length,342,'Four physical switchgear benches augment the retained Recuperator collision world');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });

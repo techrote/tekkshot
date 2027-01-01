@@ -2,18 +2,21 @@
 // No route lock, movement modifications, remote scores, or replay mutations.
 import {PASSPORT_LANDMARKS} from './tekkshot-passport.mjs';
 const marker=id=>PASSPORT_LANDMARKS.find(m=>m.id===id);
-export const COURIER_JOBS=Object.freeze([
+const baseJobs=Object.freeze([
  ['exchange-run','Exchange dispatch','cargo','exchange','Replacement generator coupling'],
  ['returned-tools','Return tools','exchange','cargo','Workshop tool crate'],
  ['relay-supply','Relay supply','transfer','relay','Insulated junction cartridge']
 ].map(([id,name,from,to,packageName])=>Object.freeze({id,name,from:marker(from),to:marker(to),packageName})));
+// Explicit two-leg route: independent F pickup/delivery at each station.
+const roundtrip=Object.freeze({id:'roundtrip-relay',name:'Roundtrip relay',from:baseJobs[0].from,to:baseJobs[1].to,packageName:baseJobs[0].packageName,legs:Object.freeze([baseJobs[0],baseJobs[1]])});
+export const COURIER_JOBS=Object.freeze([...baseJobs,roundtrip]);
 const keyOK=k=>typeof k==='string'&&/^[a-f0-9]{16}$/.test(k);
 const validIds=a=>Array.isArray(a)&&a.length<=COURIER_JOBS.length&&new Set(a).size===a.length&&a.every(id=>COURIER_JOBS.some(j=>j.id===id));
 const STORAGE='tekkshot-courier-v1';
 const EXPRESS_STORAGE='tekkshot-courier-express-v1';
 // Generous provisional fixed-tick challenge budgets. The normal contracts
 // remain untimed and their existing completion storage is unchanged.
-const EXPRESS_SECONDS=Object.freeze({'exchange-run':12,'returned-tools':12,'relay-supply':18});
+const EXPRESS_SECONDS=Object.freeze({'exchange-run':12,'returned-tools':12,'relay-supply':18,'roundtrip-relay':36});
 const validIdentity=i=>/^tekkshot1-[a-f0-9]{16}$/.test(i?.key||'')&&(i.hz===66||i.hz===100);
 const recordOK=r=>validIdentity(r)&&validIds([r.id])&&Number.isSafeInteger(r.ticks)&&r.ticks>0&&r.ticks<=EXPRESS_SECONDS[r.id]*r.hz;
 function expressRows(storage){
@@ -54,28 +57,30 @@ function atFloor(s,m){
 export function createCourier(id,{express=false,hz=66}={}){
  if(typeof express!=='boolean'||(hz!==66&&hz!==100))throw Error('Invalid courier pace');
  const job=COURIER_JOBS.find(j=>j.id===id);if(!job)throw Error('Unknown courier contract');
+ const legs=job.legs||[job];let leg=0;
  let status='pickup',last=0,falls=0,teleports=0,losses=0,ready=false,message='Collect the package',pickupTick=null,elapsedTicks=0;
  const limitTicks=EXPRESS_SECONDS[id]*hz;
- const lose=why=>{status='pickup';losses++;pickupTick=null;elapsedTicks=0;message=why+' • return to pickup';};
- const result=()=>Object.freeze({id,status,losses,ready,message,target:status==='pickup'?job.from:status==='carrying'?job.to:null,packageName:job.packageName,express,hz,elapsedTicks,remainingTicks:express?limitTicks-elapsedTicks:null});
+ const lose=why=>{status='pickup';leg=0;losses++;pickupTick=null;elapsedTicks=0;message=why+' • return to pickup';};
+ const result=()=>Object.freeze({id,status,losses,ready,message,target:status==='pickup'?legs[leg].from:status==='carrying'?legs[leg].to:null,packageName:legs[leg].packageName,express,hz,elapsedTicks,remainingTicks:express?limitTicks-elapsedTicks:null,...(legs.length>1?{leg:leg+1,legs:legs.length}:{})});
  return Object.freeze({get result(){return result();},observe(s,interact=false){
   if(status==='complete'||s.tick===last)return result();
   const contiguous=s.tick===last+1&&s.falls===falls&&s.teleports===teleports&&!s.invalid&&!s.metrics?.budgetHits;
   last=s.tick;falls=s.falls;teleports=s.teleports;ready=false;
-  if(!contiguous){if(status==='carrying')lose('Package lost');return result();}
+  if(!contiguous){if(pickupTick!==null)lose('Package lost');return result();}
   // The clock starts only upon accepted grounded pickup. Duplicate
   // observations (including a paused presentation) do not advance it.
-  if(status==='carrying'&&express){
+  if(pickupTick!==null&&express){
    elapsedTicks=last-pickupTick;
    if(elapsedTicks>limitTicks){lose('Express delivery expired');return result();}
   }
-  const target=status==='pickup'?job.from:job.to;ready=atFloor(s,target);
+  const target=status==='pickup'?legs[leg].from:legs[leg].to;ready=atFloor(s,target);
   if(interact&&ready){
-   if(status==='pickup'){status='carrying';pickupTick=last;elapsedTicks=0;message='Package aboard';}
-   else{status='complete';message=express?'Express delivery complete':'Delivery complete';}
+   if(status==='pickup'){status='carrying';if(pickupTick===null){pickupTick=last;elapsedTicks=0;}message='Package aboard';}
+   else if(leg+1<legs.length){leg++;status='pickup';message='First delivery complete; collect return package';}
+   else{status='complete';message=legs.length>1?(express?'Express roundtrip complete':'Roundtrip complete'):(express?'Express delivery complete':'Delivery complete');}
    ready=false;
   }else if(interact)message='Reach the marked floor before interacting';
-  if(status==='carrying'&&express&&elapsedTicks===limitTicks){lose('Express delivery expired');ready=false;}
+  if(status!=='complete'&&pickupTick!==null&&express&&elapsedTicks===limitTicks){lose('Express delivery expired');ready=false;}
   return result();
  }});
 }

@@ -6,7 +6,7 @@ import * as yardScenes from './tekkshot-yard.mjs';
 import {TEKKSHOT_FLIGHT_DEFAULT,nearbyLaunchPad} from './tekkshot-flight-systems.mjs';
 const {yard}=yardScenes,legacyYard=yardScenes.legacyYard??yard;
 const flightDefault=new URLSearchParams(location.search).get("flight")==="legacy"?false:TEKKSHOT_FLIGHT_DEFAULT;
-import {city,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity} from './tekkshot-city.mjs';
+import {city,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity} from './tekkshot-city.mjs';
 import {chain,createChainProgress} from './tekkshot-chain.mjs';
 import {createFlightFeedback} from './tekkshot-flight-hud.mjs';
 import {loadHudMode,saveHudMode,toggleHudMode} from './tekkshot-hud.mjs';
@@ -27,7 +27,7 @@ const $=id=>document.getElementById(id);
 const requestedMap=new URLSearchParams(location.search).get('map');
 const activeMap=['city','chain'].includes(requestedMap)?requestedMap:'yard';
 const activeScene=activeMap==='city'?city:activeMap==='chain'?chain:yard;
-const replayScenes=activeMap==='city'?[city,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity]:activeMap==='yard'?[yard,legacyYard]:[chain];
+const replayScenes=activeMap==='city'?[city,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity]:activeMap==='yard'?[yard,legacyYard]:[chain];
 document.body.dataset.map=activeMap;
 const locationLabel=activeMap==='city'?' // PRE-ALPHA / SUMP JUNCTION':activeMap==='chain'?' // PRE-ALPHA / SPINDLE RUN':' // PRE-ALPHA / SWITCHYARD';
 $('location').textContent=locationLabel;
@@ -42,7 +42,7 @@ if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id o
 if(flightDefault===false)for(const id of ['maplink','chainlink'])$(id).href+='&flight=legacy';
 let courier,courierSave,interactTap=false,flightFeedback,landingCoach;
 let world,sim,recording,playback,playbackScene,loadedRun,loadedScene,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,flightCircuit,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false,ctrlModifier=false;
-for(const job of COURIER_JOBS){const opt=document.createElement('option');opt.value=job.id;opt.textContent=job.name+' • '+job.from.name+' → '+job.to.name;$('courier-job').append(opt);}
+for(const job of COURIER_JOBS){const opt=document.createElement('option');opt.value=job.id;opt.textContent=job.legs?job.name+' | '+[job.legs[0].from.name,...job.legs.map(l=>l.to.name)].join(' / '):job.name+' • '+job.from.name+' → '+job.to.name;$('courier-job').append(opt);}
 const pressed=new Set(),pressedMouse=new Set();
 const flightFields={jetforwardseconds:"forwardSeconds",jetverticalseconds:"verticalSeconds",jetforwardramp:"forwardRamp",jetverticalramp:"verticalRamp",bulletmultiplier:"bulletMultiplier",parachutefall:"glideFallSpeed"};
 const modern=()=>!!sim?.settings.tekkshotProfile?.flightSuite;
@@ -180,11 +180,12 @@ function updateCourierHUD(){
  const el=$('courier-progress');el.hidden=!courier;
  if(!courier)return;
  const r=courier.result;
+ const leg=r.legs?' | Leg '+r.leg+'/'+r.legs:'';
  if(r.status==='complete'){el.textContent='Courier • '+r.message+(r.express?' • '+(r.elapsedTicks/r.hz).toFixed(2)+' s • '+({saved:'new local best',retained:'best retained',unavailable:'not saved',invalid:'not saved'}[courierSave]||'complete'):(courierSave?' • saved locally':' • not saved'));return;}
  const [x,,z]=sim.state.position,m=r.target;
  const distance=Math.round(Math.hypot(x-m.floor[0],z-m.floor[2]));
  const bearing=(Math.atan2(m.floor[0]-x,-(m.floor[2]-z))*180/Math.PI+360)%360;
- el.textContent='Courier • '+r.packageName+' • '+(r.status==='pickup'?'collect at ':'deliver to ')+m.name+' • '+distance+' u / '+Math.round(bearing)+'° N=−Z • floor '+m.floor[1]+' • '+(r.ready?'F to '+(r.status==='pickup'?'collect':'deliver'):r.message)+(r.express?' • Express '+(r.remainingTicks/r.hz).toFixed(1)+' s left':'')+(r.losses?' • lost '+r.losses:'');
+ el.textContent='Courier • '+r.packageName+leg+' • '+(r.status==='pickup'?'collect at ':'deliver to ')+m.name+' • '+distance+' u / '+Math.round(bearing)+'° N=−Z • floor '+m.floor[1]+' • '+(r.ready?'F to '+(r.status==='pickup'?'collect':'deliver'):r.message)+(r.express?' • Express '+(r.remainingTicks/r.hz).toFixed(1)+' s left':'')+(r.losses?' • lost '+r.losses:'');
 }
 function updatePassportHUD(){
  const el=$('passport-progress');el.hidden=!passport;
