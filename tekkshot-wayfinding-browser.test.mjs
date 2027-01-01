@@ -19,6 +19,23 @@ try{
  assert.match(await page.locator('#survey-guide').textContent(),/Pinned.*Cargo Deck.*Floor 60 u above/);
  await page.check('#survey-map-enabled');assert.equal(await page.locator('#survey-map').isVisible(),true);
  assert.equal(await page.locator('#survey-svg .survey-selected').count(),1);
+ const layerState=async()=>await page.locator('#survey-svg').evaluate(svg=>({
+  grade:getComputedStyle(svg.querySelector('.survey-street')).display,
+  upper:getComputedStyle(svg.querySelector('.survey-raised')).display,
+  ramps:getComputedStyle(svg.querySelector('.survey-ramps')).display,
+  selected:svg.querySelectorAll('.survey-selected').length,
+  marker:svg.querySelector('.survey-player').getAttribute('transform')
+ }));
+ const all=await layerState();
+ assert.equal(all.selected,1);
+ await page.selectOption('#survey-layer','grade');
+ const grade=await layerState();assert.equal(grade.upper,'none');assert.notEqual(grade.grade,'none');
+ assert.equal(grade.ramps,all.ramps);assert.equal(grade.marker,all.marker);
+ assert.match(await page.locator('#survey-map-layer').textContent(),/Grade volumes/);
+ await page.selectOption('#survey-layer','upper');
+ const upper=await layerState();assert.equal(upper.grade,'none');assert.notEqual(upper.upper,'none');
+ assert.equal(upper.ramps,all.ramps);assert.equal(upper.marker,all.marker);assert.equal(upper.selected,1);
+ await page.selectOption('#survey-layer','all');assert.deepEqual(await layerState(),all);
  const before=await page.locator('#survey-svg .survey-player').getAttribute('transform');
  await page.click('#keyboard');await page.keyboard.down('w');
  try{await page.waitForFunction(before=>document.querySelector('#survey-svg .survey-player').getAttribute('transform')!==before,before,{timeout:30000});}
@@ -34,6 +51,7 @@ try{
  await page.uncheck('#survey-map-enabled');assert.equal(await page.locator('#survey-map').isVisible(),false);
  await page.selectOption('#profile','classic');assert.equal(await page.locator('#survey-guide').isVisible(),false);
  assert.equal(await page.locator('#survey-map-enabled').isDisabled(),true);
+ assert.equal(await page.locator('#survey-layer').isDisabled(),true);
  assert.deepEqual(errors,[]);
  console.log('Optional map, actual movement marker, waypoint change without reset, courier priority and classic opt-out verified.');
 }finally{await browser?.close();server.kill();}

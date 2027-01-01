@@ -64,8 +64,20 @@ export function mountSurveyMap(svg,scene){
  }
  const arrow=shape('polygon',{points:'0,-68 -38,40 0,22 38,40',class:'survey-player'});
  svg.replaceChildren(floor,street,raised,ramps,markers,arrow);
- let activePin=null;
- return {update(s,target){
+ let activePin=null,layer='all';
+ function setLayer(next){
+  // Explicit display-only filter. Ramps stay visible in both modes because
+  // their projections may cross elevation bands; no route is inferred.
+  if(!['all','grade','upper'].includes(next))return false;
+  if(next!==layer){layer=next;
+   street.setAttribute('display',layer==='upper'?'none':'inline');
+   raised.setAttribute('display',layer==='grade'?'none':'inline');
+   svg.setAttribute('data-survey-layer',layer);
+  }
+  return true;
+ }
+ svg.setAttribute('data-survey-layer',layer);
+ return {setLayer,get layer(){return layer;},update(s,target){
   if(finite3(s.position)&&Number.isFinite(s.yaw))arrow.setAttribute('transform','translate('+s.position[0]+' '+s.position[2]+') rotate('+(-radToDeg(s.yaw))+')');
   const next=pins.get(target?.id)||null;
   if(next!==activePin){activePin?.classList.remove('survey-selected');next?.classList.add('survey-selected');activePin=next;}
