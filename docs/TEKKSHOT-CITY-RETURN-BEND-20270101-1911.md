@@ -1,0 +1,7 @@
+# Return Bend · southeast service corner (v32)
+
+A broad ninety-degree turn of twelve real two-triangle sectors, growing from grade to a banked middle and tapering to grade again. Steel/oxide panels and narrow teal/amber rim marks distinguish the line without adding collision. Enter from the eastern apron below Cinder Transfer, bend toward the south-facing return, then rejoin the street; the original straight ring road and grade are unchanged. No launch pad, special force, score, teleport, or movement input change.
+
+Source geometry is the shared render/collision surface. Exact v31 archive preserved (e066af3c3cc38568), registered for playback. v32 992f061169d0dd8d. All previous collision records and interaction pads remain identical; +24 triangle records (422 total), 30 decorative marks. Fixed rounding stabilizes geometry bytes. Native Node witness from normal spawn applies the same ordinary-input feedback strategy continuously for both v32 and flat v31 control; this is not identical prerecorded inputs or human play.
+
+66 Hz: bank peak 222.568 vs grade 189.604 units/s, 90 vs 95 turn ticks, y34.354 vs 16.001, all 12 bank sectors contacted. 100 Hz: 216.014 vs 189.816 units/s, 137 vs 143 ticks, y34.437 vs 16.001, 11 bank sectors contacted. Both finish grounded back at grade, no launch, fall, teleport, invalid state or collision budget hit. Focused host suite 11/11 including exact historical identity, v31 replay at both tick rates, shared collision ownership and survey layers. Browser graphical evaluation not performed. No deployment.

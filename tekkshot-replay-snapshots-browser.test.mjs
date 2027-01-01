@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {createTekkshotRun,prepareTekkshotPlayback} from './tekkshot-replay.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
 import {TEKKSHOT_FLIGHT_DEFAULT} from './tekkshot-flight-systems.mjs';
-import {city,weighlockCity,flumeCity,accumulatorCity,reelBridgeCity,quenchLockCity,filterpressCity,condensateCity,switchgearCity,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity} from './tekkshot-city.mjs';
+import {city,spoolwayCity,weighlockCity,flumeCity,accumulatorCity,reelBridgeCity,quenchLockCity,filterpressCity,condensateCity,switchgearCity,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity} from './tekkshot-city.mjs';
 import {accumulatorWitness} from './tekkshot-city-accumulator-witness.mjs';
 import {routeWitness} from './tekkshot-city-condensate-witness.mjs';
 import {yard,legacyYard} from './tekkshot-yard.mjs';
@@ -27,8 +27,8 @@ try{
  page.on('pageerror',e=>errors.push(e.message));await context.route('**/*',r=>{if(!r.request().url().startsWith(origin)){external.push(r.request().url());return r.abort();}return r.continue();});
  await page.goto(origin+'/tekkshot.html?map=city&renderer=webgl');
  await page.waitForFunction(()=>!document.querySelector('#keyboard').disabled);
- const sceneHashes=await page.evaluate(async()=>{const {city,weighlockCity,flumeCity,accumulatorCity,reelBridgeCity,quenchLockCity,filterpressCity,condensateCity,switchgearCity,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity}=await import('./tekkshot-city.mjs'),{hashData}=await import('./replay.mjs');return [city,weighlockCity,flumeCity,accumulatorCity,reelBridgeCity,quenchLockCity,filterpressCity,condensateCity,switchgearCity,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity].map(hashData);});
- assert.deepEqual(sceneHashes,['e066af3c3cc38568','01c8372802cbee2c','5725000e6b640182','472b3fe5c61f1711','eec78124f5a2dec0','40cef7f9279ab2b5','8cf97cfc881a7428','0703e76d93a56fd1','6307ecc52a45cb11','cc18edc8df96115c','bdaff066a55f109a','f96c768da41d1c71','5c1c85c4048dbf30','6ffc951d6eb2b989']);
+ const sceneHashes=await page.evaluate(async()=>{const {city,spoolwayCity,weighlockCity,flumeCity,accumulatorCity,reelBridgeCity,quenchLockCity,filterpressCity,condensateCity,switchgearCity,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity}=await import('./tekkshot-city.mjs'),{hashData}=await import('./replay.mjs');return [city,spoolwayCity,weighlockCity,flumeCity,accumulatorCity,reelBridgeCity,quenchLockCity,filterpressCity,condensateCity,switchgearCity,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity].map(hashData);});
+ assert.deepEqual(sceneHashes,['992f061169d0dd8d','e066af3c3cc38568','01c8372802cbee2c','5725000e6b640182','472b3fe5c61f1711','eec78124f5a2dec0','40cef7f9279ab2b5','8cf97cfc881a7428','0703e76d93a56fd1','6307ecc52a45cb11','cc18edc8df96115c','bdaff066a55f109a','f96c768da41d1c71','5c1c85c4048dbf30','6ffc951d6eb2b989']);
  const wait=async(fn,arg)=>{try{return await page.waitForFunction(fn,arg,{timeout:75000});}catch(error){console.error('WAIT',JSON.stringify({arg,status:await page.evaluate(()=>({playing:document.body.classList.contains('playing'),notice:document.querySelector('#notice').textContent,info:document.querySelector('#replayinfo').textContent,identity:document.querySelector('#identity').textContent,location:document.querySelector('#location').textContent})),errors}));throw error;}};
  const upload=run=>page.locator('#loadreplay').setInputFiles({name:'local-run.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(run))});
  const expectImport=async(run)=>{
@@ -37,7 +37,7 @@ try{
   assert.ok(await page.locator('#playreplay').isEnabled(),await page.locator('#notice').textContent());
  };
  const snapshots=[];
- for(const [scene,hz,p] of [[weighlockCity,66,profile],[flumeCity,66,profile],[legacyCity,66,{...TEKKSHOT_DEFAULT,unifiedStance:true}],[slipbankCity,100,profile],[counterflowCity,66,profile],[recuperatorCity,100,profile],[recuperatorBrowserV22,66,profile],[switchgearCity,100,profile],[condensateCity,66,profile],[filterpressCity,100,profile],[quenchLockCity,66,profile],[reelBridgeCity,100,profile],[accumulatorCity,66,profile]]){
+ for(const [scene,hz,p] of [[spoolwayCity,66,profile],[weighlockCity,66,profile],[flumeCity,66,profile],[legacyCity,66,{...TEKKSHOT_DEFAULT,unifiedStance:true}],[slipbankCity,100,profile],[counterflowCity,66,profile],[recuperatorCity,100,profile],[recuperatorBrowserV22,66,profile],[switchgearCity,100,profile],[condensateCity,66,profile],[filterpressCity,100,profile],[quenchLockCity,66,profile],[reelBridgeCity,100,profile],[accumulatorCity,66,profile]]){
   const run=fixture(scene,hz,p);await expectImport(run);
   assert.match(await page.locator('#replayinfo').textContent(),/Archived layout/);
   assert.ok((await page.locator('#replayinfo').textContent()).includes(scene.id));

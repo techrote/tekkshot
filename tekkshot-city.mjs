@@ -44,7 +44,9 @@ export const FLUME_CITY_ID='tekkshot-city-sump-junction-turbine-flume-v29';
 import {WEIGHLOCK_CHUNK,buildWeighlockCourt} from './tekkshot-city-weighlock.mjs';
 export const WEIGHLOCK_CITY_ID='tekkshot-city-sump-junction-weighlock-court-v30';
 import {SPOOLWAY_CHUNK,buildSpoolway} from './tekkshot-city-spoolway.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-cable-spoolway-v31';
+export const SPOOLWAY_CITY_ID='tekkshot-city-sump-junction-cable-spoolway-v31';
+import {RETURN_BEND_CHUNK,buildReturnBend} from './tekkshot-city-return-bend.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-return-bend-v32';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -239,7 +241,9 @@ const flumeObjects=Object.freeze([...objects]);
 const weighlock=buildWeighlockCourt();objects.push(...weighlock.objects);const wl=weighlock.landmarks;
 const weighlockObjects=Object.freeze([...objects]);
 const spoolway=buildSpoolway();objects.push(...spoolway.objects);const sp=spoolway.landmarks;
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK,SOUTH_MANIFOLD_CHUNK,RIVET_HOLLOW_CHUNK,WEST_SLIPBANK_CHUNK,COUNTERFLOW_SPAN_CHUNK,RECUPERATOR_CHUNK,SWITCHGEAR_CHUNK,CONDENSATE_CHUNK,FILTERPRESS_CHUNK,QUENCH_LOCK_CHUNK,REELBRIDGE_CHUNK,ACCUMULATOR_CHUNK,FLUME_CHUNK,WEIGHLOCK_CHUNK,SPOOLWAY_CHUNK]);
+const spoolwayObjects=Object.freeze([...objects]);
+const returnBend=buildReturnBend();objects.push(...returnBend.objects);const rbend=returnBend.landmarks;
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK,SOUTH_MANIFOLD_CHUNK,RIVET_HOLLOW_CHUNK,WEST_SLIPBANK_CHUNK,COUNTERFLOW_SPAN_CHUNK,RECUPERATOR_CHUNK,SWITCHGEAR_CHUNK,CONDENSATE_CHUNK,FILTERPRESS_CHUNK,QUENCH_LOCK_CHUNK,REELBRIDGE_CHUNK,ACCUMULATOR_CHUNK,FLUME_CHUNK,WEIGHLOCK_CHUNK,SPOOLWAY_CHUNK,RETURN_BEND_CHUNK]);
 export const cityWaypoints=Object.freeze({
  loop:[[-950,850],[-950,-900],[950,-900],[950,900],[-950,900],[-950,850]],
  service:[[-950,850],[0,850],[0,-900],[950,-900]],
@@ -292,6 +296,7 @@ export const cityWaypoints=Object.freeze({
  switchgearWeave:[[-950,850],[0,850],[0,-884],switchgear.landmarks.north,...switchgear.landmarks.weave,switchgear.landmarks.south,[0,-436]],
  condensateUpper:[[-950,850],[-950,-900],[-580,-900],co.west,co.westRamp,co.upper,co.east],
  condensateUnder:[[-950,850],[-950,-900],co.north,co.under,co.south],
+ returnBendFlow:[[-950,850],[0,850],[950,850],[950,793],rbend.entry,...rbend.centerline,rbend.exit,[1005,850]],
  spoolwayBypass:[[-950,850],sp.westStreetSouth,[-950,385],sp.westStreetNorth],
  weighlockBypass:[[-950,850],[-950,-900],[-950,-956],wl.bypassNorth,wl.bypassSouth,[-950,-713]],
  weighlockGrade:[[-950,850],[-950,-900],[-950,-713],wl.south,wl.deck,wl.south,[-950,-713]],
@@ -322,7 +327,8 @@ export const reelBridgeCity=Object.freeze({id:REELBRIDGE_CITY_ID,name:'Sump Junc
 export const accumulatorCity=Object.freeze({id:ACCUMULATOR_CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:accumulatorObjects,launchPads:recuperatorCity.launchPads});
 export const flumeCity=Object.freeze({id:FLUME_CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:flumeObjects,launchPads:Object.freeze([...recuperatorCity.launchPads,...flume.launchPads])});
 export const weighlockCity=Object.freeze({id:WEIGHLOCK_CITY_ID,name:'Sump Junction // industrial quarter',mode:'city',spawn:[-950,16.01,850],yaw:0,launch:0,killY:-180,objects:weighlockObjects,launchPads:Object.freeze([...flumeCity.launchPads,...weighlock.launchPads])});
-export const city=Object.freeze({...weighlockCity,id:CITY_ID,objects:Object.freeze(objects),launchPads:Object.freeze([...weighlockCity.launchPads,...spoolway.launchPads])});
+export const spoolwayCity=Object.freeze({...weighlockCity,id:SPOOLWAY_CITY_ID,objects:spoolwayObjects,launchPads:Object.freeze([...weighlockCity.launchPads,...spoolway.launchPads])});
+export const city=Object.freeze({...spoolwayCity,id:CITY_ID,objects:Object.freeze(objects)});
 
 // Replay-only v22 Chromium snapshot from the published pre-fix layout. Same
 // ID and collision geometry, but six decorative yaw doubles differed. Keep
