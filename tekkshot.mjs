@@ -13,6 +13,7 @@ import {loadHudMode,saveHudMode,toggleHudMode} from './tekkshot-hud.mjs';
 import {DEFAULT_LOOK,loadLook,saveLook,mouseLook,keyboardLook,validateLook} from './tekkshot-look.mjs';
 import {createLandingCoach,landingCoachText} from './tekkshot-landing-coach.mjs';
 import {createMovementCombo} from './tekkshot-combo.mjs';
+import {createPaceDrill,paceDrillText} from './tekkshot-pacing.mjs';
 import {createExhibition,exhibitionBest,recordExhibition} from './tekkshot-exhibition.mjs';
 import {createFlightCircuit,flightCircuitBest,recordFlightCircuit} from './tekkshot-flight-circuit.mjs';
 import {COURIER_JOBS,createCourier,courierCompleted,saveCourierCompletion,courierExpressBest,recordCourierExpress} from './tekkshot-courier.mjs';
@@ -40,6 +41,7 @@ $('courier-menu').hidden=activeMap!=='city';$('passport-menu').hidden=activeMap!
 // Preserve an explicit renderer selection when changing the practice map.
 if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id of ['maplink','chainlink'])$(id).href+='&renderer=webgl';
 if(flightDefault===false)for(const id of ['maplink','chainlink'])$(id).href+='&flight=legacy';
+let paceDrill;
 let courier,courierSave,interactTap=false,flightFeedback,landingCoach;
 let world,sim,recording,playback,playbackScene,loadedRun,loadedScene,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,flightCircuit,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false,ctrlModifier=false;
 for(const job of COURIER_JOBS){const opt=document.createElement('option');opt.value=job.id;opt.textContent=job.legs?job.name+' | '+[job.legs[0].from.name,...job.legs.map(l=>l.to.name)].join(' / '):job.name+' • '+job.from.name+' → '+job.to.name;$('courier-job').append(opt);}
@@ -98,6 +100,7 @@ function newSimulation(){
   const options={hz:settings.hz,launch:0,...(settings.profile?{tekkshotProfile:{...settings.profile,unifiedStance:true,flightSuite:settings.profile.flightSuite??flightDefault}}: {})};
   if(options.tekkshotProfile?.flightSuite===false)delete options.tekkshotProfile.flightSuite;
   recording=options.tekkshotProfile?createTekkshotRun(activeScene,options):null;sim=recording?.sim||createSimulation(activeScene,options);$('savereplay').disabled=!recording;
+  $('pace-enabled').disabled=!recording;
   $('combo-enabled').disabled=$('landing-coach-enabled').disabled=!recording;
   $('exhibition-enabled').disabled=$('exhibition-kind').disabled=!recording;
   $('exhibition-flight-option').disabled=!modern()||!(activeScene.launchPads?.length);
@@ -109,6 +112,7 @@ function newSimulation(){
   initPresentation();
 }
 function initPresentation(){
+  paceDrill=recording&&$('pace-enabled').checked?createPaceDrill(recording.identity.hz):null;
   flightFeedback=recording?createFlightFeedback(sim.settings.tekkshotProfile,sim.settings.hz):null;
   landingCoach=recording?createLandingCoach(sim.settings.hz):null;
   chainProgress=activeMap==='chain'?createChainProgress():null;
@@ -222,6 +226,7 @@ function updateHUD(){
   $('view').textContent='View '+[s.yaw,s.pitch].map(x=>(x*180/Math.PI).toFixed(1)).join(', ')+'°';
   if(chainProgress){const r=chainProgress.observe(s);$('chain-progress').textContent=r.interrupted?'Spindle Run interrupted • R to restart':r.completedAt!==null?'Spindle Run complete • '+r.completedAt.toFixed(2)+' s • '+(r.lower?'recovery line':'upper line'):'Decks '+r.decks.length+'/3 • '+(r.decks.at(-1)||'Run-up ahead')+(r.lower?' • lower recovery':'');}
   updateTrialHUD();updatePassportHUD();updateCourierHUD();updateSurveyHUD();
+  const paceHUD=$('pace-progress');paceHUD.hidden=!paceDrill;if(paceDrill)paceHUD.textContent=paceDrillText(paceDrill.result,sim.settings.hz);
   const comboHUD=$('combo-progress');comboHUD.hidden=!combo;
   if(combo){const r=combo.result;comboHUD.textContent=(r.status==='active'?'Style '+r.points+' • '+(r.styles.join(' + ')||'build a chain')+' • '+Math.floor(r.distance)+' u':r.status==='Banked'?'Banked '+r.lastBank:r.status==='Chain lost'?'Chain lost • try again':r.status==='No award'?'Mix two styles and travel 96 u':'Style ready')+' | Best '+r.best+' • Total '+r.total;}
 
@@ -281,6 +286,7 @@ function tick(){
   (recording||sim).step(input);flightFeedback?.observe(sim.state,input);landingCoach?.observe(sim.state);
   if(courier&&courier.result.status!=='complete'){const r=courier.observe(sim.state,interactTap);if(r.status==='complete'){courierSave=r.express?recordCourierExpress(local(),recording.identity,r):saveCourierCompletion(local(),recording.identity.sceneHash,r.id);updateCourierRecords();}}
   interactTap=false;
+  paceDrill?.observe(sim.state,input);
   combo?.observe(sim.state);
   if(passport){const before=passport.result.visited.length,r=passport.observe(sim.state);if(r.visited.length!==before){passportSaved=savePassport(local(),recording.identity.sceneHash,r.visited);updatePassportRecords();}}
   if(exhibition&&exhibition.result.status==='running'){const r=exhibition.observe(sim.state,combo.result);if(r.status==='complete'){exhibitionSave=recordExhibition(local(),recording.identity,r);updateExhibitionRecords();}}
@@ -356,6 +362,7 @@ try{
   $('hud-mode').onchange=()=>showHudMode($('hud-mode').value,true);
   for(const id of ['look-mouse','look-keyboard','look-invert'])$(id).onchange=updateLookControls;
   $('look-reset').onclick=()=>{showLookControls(DEFAULT_LOOK);updateLookControls();};
+  $('pace-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('exhibition-enabled').onchange=$('exhibition-kind').onchange=()=>{if(!playing)newSimulation();};
   $('courier-enabled').onchange=$('courier-job').onchange=$('courier-express').onchange=()=>{if(!playing)newSimulation();};
   $('passport-enabled').onchange=()=>{if(!playing)newSimulation();};

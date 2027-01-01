@@ -64,3 +64,5 @@ body.playing[data-hud="compact"] #survey-map{top:136px}
  body.playing[data-hud="compact"] #survey-map{top:auto;bottom:12px;width:min(210px,35vw,calc(100vh - 165px));font-size:10px}
  body.playing[data-hud="compact"] #survey-map small{font-size:9px}
 }
+
+#pace-progress{color:#b4e0c5;border-top:1px solid #627c8b;margin-top:4px;padding-top:4px;max-width:360px;line-height:1.35}#pace-menu{border:1px solid #425768;padding:10px;margin:12px 0}#pace-menu p{margin-bottom:0}
