@@ -1,6 +1,20 @@
 // Read-only Sump Junction survey. The plan depicts authored colliders, not a
 // navigable path or visibility guarantee. No physics, replay or input writes.
 import {PASSPORT_LANDMARKS} from './tekkshot-passport.mjs';
+// Optional exploration destinations: physically authored grade mouths, not
+// passport objectives. Feature IDs keep older replay layouts honest.
+const EXPLORATION_MARKERS=Object.freeze([
+ ['bellows-entry','Bellows Run · west mouth',[155,0,905],18,'bellows-run-roll-0'],
+ ['bellows-exit','Bellows Run · east mouth',[545,0,905],18,'bellows-run-roll-15'],
+ ['bend-entry','Return Bend · north mouth',[1177,0,793],18,'return-bend-bank-0'],
+ ['bend-exit','Return Bend · west mouth',[1005,0,962],18,'return-bend-bank-11'],
+ ['sorting-north','Sorting Arcade · north lane',[820,0,715],18,'sorting-arcade-west-roof'],
+ ['sorting-south','Sorting Arcade · south lane',[820,0,785],18,'sorting-arcade-east-roof']
+].map(([id,name,floor,radius,feature])=>Object.freeze({id,name,floor:Object.freeze(floor),radius,feature})));
+export function surveyLandmarks(scene){
+ const present=new Set(scene?.objects?.filter(o=>!o.decorative).map(o=>o.id)??[]);
+ return Object.freeze([...PASSPORT_LANDMARKS,...EXPLORATION_MARKERS.filter(m=>present.has(m.feature))]);
+}
 const finite3=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 const radToDeg=r=>r*180/Math.PI;
 const wrap=d=>((d+180)%360+360)%360-180;
@@ -25,8 +39,8 @@ export function buildSurveyPlan(scene){
  }
  return {bounds:rectangle(floor),street,raised,ramps};
 }
-export function chooseSurveyTarget(state,{manual='',courierTarget=null,visited=null,passportGuidance=true}={}){
- const selected=PASSPORT_LANDMARKS.find(m=>m.id===manual);
+export function chooseSurveyTarget(state,{manual='',courierTarget=null,visited=null,passportGuidance=true,landmarks=PASSPORT_LANDMARKS}={}){
+ const selected=landmarks.find(m=>m.id===manual);
  if(selected)return {marker:selected,reason:'Pinned'};
  if(courierTarget)return {marker:courierTarget,reason:'Courier'};
  if(!passportGuidance||!Array.isArray(visited)||!finite3(state.position))return null;
@@ -58,8 +72,8 @@ export function mountSurveyMap(svg,scene){
  for(const r of plan.raised)raised.append(rect(r,'survey-upper'));
  for(const r of plan.ramps)ramps.append(shape('polygon',{points:r.points.map(p=>p.join(',')).join(' ')}));
  const markers=shape('g',{}),pins=new Map();
- for(const m of PASSPORT_LANDMARKS){
-  const pin=shape('circle',{cx:m.floor[0],cy:m.floor[2],r:29,class:'survey-pin'});
+ for(const m of surveyLandmarks(scene)){
+  const pin=shape('circle',{cx:m.floor[0],cy:m.floor[2],r:m.feature?17:29,class:'survey-pin'});
   const label=shape('title',{});label.textContent=m.name+' • floor '+m.floor[1];pin.append(label);markers.append(pin);pins.set(m.id,pin);
  }
  const arrow=shape('polygon',{points:'0,-68 -38,40 0,22 38,40',class:'survey-player'});

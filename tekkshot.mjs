@@ -19,7 +19,7 @@ import {createExhibition,exhibitionBest,recordExhibition} from './tekkshot-exhib
 import {createFlightCircuit,flightCircuitBest,recordFlightCircuit} from './tekkshot-flight-circuit.mjs';
 import {COURIER_JOBS,createCourier,courierCompleted,saveCourierCompletion,courierExpressBest,recordCourierExpress} from './tekkshot-courier.mjs';
 import {PASSPORT_LANDMARKS,createPassport,readPassport,savePassport} from './tekkshot-passport.mjs';
-import {chooseSurveyTarget,surveyGuide,mountSurveyMap} from './tekkshot-wayfinding.mjs';
+import {chooseSurveyTarget,surveyGuide,mountSurveyMap,surveyLandmarks} from './tekkshot-wayfinding.mjs';
 import {createSpindleTrial,recordSpindleBest,spindleBest} from './tekkshot-challenge.mjs';
 import {createFullscreenControls} from './tekkshot-fullscreen.mjs';
 import {createWorldRenderer} from './render-world.mjs';
@@ -40,7 +40,13 @@ $('maplink').href=activeMap==='yard'?'?map=city':'?map=yard';
 $('maplink').textContent=activeMap==='yard'?'Explore Sump Junction':'Return to Switchyard';
 $('survey-menu').hidden=activeMap!=='city';
 const surveyMap=activeMap==='city'?mountSurveyMap($('survey-svg'),activeScene):null;
-for(const m of PASSPORT_LANDMARKS){const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.name+' • floor '+m.floor[1];$('survey-target').append(opt);}
+const surveyDestinations=activeMap==='city'?surveyLandmarks(activeScene):PASSPORT_LANDMARKS;
+const surveyGroups=[['Passport landmarks',m=>!m.feature],['Exploration · grade connections',m=>m.feature]];
+for(const [label,include] of surveyGroups){
+ const group=document.createElement('optgroup');group.label=label;
+ for(const m of surveyDestinations.filter(include)){const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.name+' • floor '+m.floor[1];group.append(opt);}
+ if(group.children.length)$('survey-target').append(group);
+}
 $('courier-menu').hidden=activeMap!=='city';$('passport-menu').hidden=activeMap!=='city';$('chainlink').hidden=activeMap==='chain';$('chainhint').hidden=$('chain-progress').hidden=$('trial-menu').hidden=activeMap!=='chain';
 // Preserve an explicit renderer selection when changing the practice map.
 if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id of ['maplink','chainlink'])$(id).href+='&renderer=webgl';
@@ -248,7 +254,7 @@ function updateSurveyHUD(){
  const map=$('survey-map'),guide=$('survey-guide');
  const active=Boolean(surveyMap&&recording);
  map.hidden=!active||!$('survey-map-enabled').checked;
- const target=active?chooseSurveyTarget(sim.state,{manual:$('survey-target').value,courierTarget:courier?.result.target,visited:passport?.result.visited,passportGuidance:$('passport-guidance').checked}):null;
+ const target=active?chooseSurveyTarget(sim.state,{manual:$('survey-target').value,courierTarget:courier?.result.target,visited:passport?.result.visited,passportGuidance:$('passport-guidance').checked,landmarks:surveyDestinations}):null;
  const info=target?surveyGuide(sim.state,target.marker):null;
  guide.hidden=!info;
  if(info)guide.textContent=target.reason+' • '+target.marker.name+' | '+info.turn+' • '+Math.round(info.distance)+' u '+info.bearing+' | '+info.level+(info.atFloor?' • grounded at target':'');
