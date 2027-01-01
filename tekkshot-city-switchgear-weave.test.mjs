@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity,cityChunks} from './tekkshot-city.mjs';
+import {switchgearCity as city,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity,cityChunks} from './tekkshot-city.mjs';
 import {SWITCHGEAR_CHUNK,buildSwitchgearWeave} from './tekkshot-city-switchgear-weave.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
 import {hashData} from './replay.mjs';
@@ -12,7 +12,7 @@ const profile={...TEKKSHOT_DEFAULT,unifiedStance:true,flightSuite:TEKKSHOT_FLIGH
 const scenes=[city,recuperatorCity,recuperatorBrowserV22,counterflowCity,slipbankCity,legacyCity];
 
 test('four native low obstacles, exact predecessor and historical browser identity, decorative visual-only envelope',()=>{
- assert.equal(cityChunks.at(-1),SWITCHGEAR_CHUNK);
+ assert.equal(cityChunks.at(-2),SWITCHGEAR_CHUNK);
  assert.equal(hashData(city),'6307ecc52a45cb11');
  assert.equal(hashData(recuperatorCity),'cc18edc8df96115c');
  assert.equal(hashData(recuperatorBrowserV22),'bdaff066a55f109a');
