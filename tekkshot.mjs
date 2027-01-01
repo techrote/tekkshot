@@ -1,12 +1,12 @@
 import {createSimulation} from './simulation.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
-import {createTekkshotRun,prepareTekkshotPlayback,TEKKSHOT_REPLAY_LIMITS} from './tekkshot-replay.mjs';
+import {createTekkshotRun,prepareTekkshotPlaybackForScenes,TEKKSHOT_REPLAY_LIMITS} from './tekkshot-replay.mjs';
 import {TEKKSHOT_PRESETS,TEKKSHOT_SETTINGS_LIMIT,settingsForProfile,parseTekkshotSettings,loadTekkshotSettings,saveTekkshotSettings} from './tekkshot-profiles.mjs';
 import * as yardScenes from './tekkshot-yard.mjs';
 import {TEKKSHOT_FLIGHT_DEFAULT,nearbyLaunchPad} from './tekkshot-flight-systems.mjs';
 const {yard}=yardScenes,legacyYard=yardScenes.legacyYard??yard;
 const flightDefault=new URLSearchParams(location.search).get("flight")==="legacy"?false:TEKKSHOT_FLIGHT_DEFAULT;
-import {city} from './tekkshot-city.mjs';
+import {city,slipbankCity,legacyCity} from './tekkshot-city.mjs';
 import {chain,createChainProgress} from './tekkshot-chain.mjs';
 import {createFlightFeedback} from './tekkshot-flight-hud.mjs';
 import {loadHudMode,saveHudMode,toggleHudMode} from './tekkshot-hud.mjs';
@@ -27,8 +27,10 @@ const $=id=>document.getElementById(id);
 const requestedMap=new URLSearchParams(location.search).get('map');
 const activeMap=['city','chain'].includes(requestedMap)?requestedMap:'yard';
 const activeScene=activeMap==='city'?city:activeMap==='chain'?chain:yard;
+const replayScenes=activeMap==='city'?[city,slipbankCity,legacyCity]:activeMap==='yard'?[yard,legacyYard]:[chain];
 document.body.dataset.map=activeMap;
-$('location').textContent=activeMap==='city'?' // PRE-ALPHA / SUMP JUNCTION':activeMap==='chain'?' // PRE-ALPHA / SPINDLE RUN':' // PRE-ALPHA / SWITCHYARD';
+const locationLabel=activeMap==='city'?' // PRE-ALPHA / SUMP JUNCTION':activeMap==='chain'?' // PRE-ALPHA / SPINDLE RUN':' // PRE-ALPHA / SWITCHYARD';
+$('location').textContent=locationLabel;
 $('maplink').href=activeMap==='yard'?'?map=city':'?map=yard';
 $('maplink').textContent=activeMap==='yard'?'Explore Sump Junction':'Return to Switchyard';
 $('survey-menu').hidden=activeMap!=='city';
@@ -39,7 +41,7 @@ $('courier-menu').hidden=activeMap!=='city';$('passport-menu').hidden=activeMap!
 if(new URLSearchParams(location.search).get('renderer')==='webgl')for(const id of ['maplink','chainlink'])$(id).href+='&renderer=webgl';
 if(flightDefault===false)for(const id of ['maplink','chainlink'])$(id).href+='&flight=legacy';
 let courier,courierSave,interactTap=false,flightFeedback,landingCoach;
-let world,sim,recording,playback,loadedRun,loadedScene,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,flightCircuit,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false,ctrlModifier=false;
+let world,sim,recording,playback,playbackScene,loadedRun,loadedScene,settings,presentation,chainProgress,trial,trialSave,combo,exhibition,flightCircuit,exhibitionSave,passport,passportSaved,lookYaw=0,lookPitch=0,last=performance.now(),accumulator=0,playing=false,keyboardMode=false,paused=true,jumpTap=false,slideTap=false,rocketTap=false,ctrlModifier=false;
 for(const job of COURIER_JOBS){const opt=document.createElement('option');opt.value=job.id;opt.textContent=job.name+' • '+job.from.name+' → '+job.to.name;$('courier-job').append(opt);}
 const pressed=new Set(),pressedMouse=new Set();
 const flightFields={jetforwardseconds:"forwardSeconds",jetverticalseconds:"verticalSeconds",jetforwardramp:"forwardRamp",jetverticalramp:"verticalRamp",bulletmultiplier:"bulletMultiplier",parachutefall:"glideFallSpeed"};
@@ -92,7 +94,7 @@ function changeSettings(value){
  $('notice').textContent=stored?'Movement settings saved locally. New run started.':'Movement settings applied; local storage unavailable.';
 }
 function newSimulation(){
-  ++importRevision;if(playback&&loadedScene!==activeScene)world.load(activeScene,{name:activeScene.name,mode:"lab",theme:0});playback=null;
+  ++importRevision;if(playbackScene&&playbackScene!==activeScene)world.load(activeScene,{name:activeScene.name,mode:"lab",theme:0});playback=null;playbackScene=null;$('location').textContent=locationLabel;
   const options={hz:settings.hz,launch:0,...(settings.profile?{tekkshotProfile:{...settings.profile,unifiedStance:true,flightSuite:settings.profile.flightSuite??flightDefault}}: {})};
   if(options.tekkshotProfile?.flightSuite===false)delete options.tekkshotProfile.flightSuite;
   recording=options.tekkshotProfile?createTekkshotRun(activeScene,options):null;sim=recording?.sim||createSimulation(activeScene,options);$('savereplay').disabled=!recording;
@@ -136,7 +138,8 @@ async function readFileInput(input,limit,apply){
 function beginReplay(){
  if(!loadedRun||playing)return;
  try{
-  playback=loadedRun;world.load(loadedScene,{name:loadedScene.name,mode:"lab",theme:0});playback.reset();recording=null;sim=playback.sim;
+  world.load(loadedScene,{name:loadedScene.name,mode:"lab",theme:0});playbackScene=loadedScene;playback=loadedRun;playback.reset();recording=null;sim=playback.sim;
+  $('location').textContent=locationLabel+(playbackScene!==activeScene?' / ARCHIVED REPLAY':' / REPLAY');
   $('savereplay').disabled=true;initPresentation();
   playing=true;keyboardMode=true;paused=false;document.body.classList.add('playing');$('exit').hidden=false;$('capturestatus').textContent='Local verified replay • Esc to stop';
  }catch(e){$('notice').textContent=e.message;}
@@ -224,7 +227,7 @@ function updateHUD(){
   const coach=$('landing-coach');coach.hidden=!landingCoach||!$('landing-coach-enabled').checked;
   if(!coach.hidden)coach.textContent=landingCoachText(landingCoach.result);
   const flight=$('flight-feedback');flight.hidden=!flightFeedback&&!s.tekkshotFlight;
-  if(s.tekkshotFlight){const f=s.tekkshotFlight,pad=nearbyLaunchPad((playback?loadedScene:activeScene).launchPads||[],s.position);flight.textContent='Shift jet '+f.forwardLeft.toFixed(1)+'s | Space jet '+f.verticalLeft.toFixed(1)+'s | M3/M4/Q chute ∞'+(pad?' | E: Launch '+pad.id:'');}
+  if(s.tekkshotFlight){const f=s.tekkshotFlight,pad=nearbyLaunchPad((playback?playbackScene:activeScene).launchPads||[],s.position);flight.textContent='Shift jet '+f.forwardLeft.toFixed(1)+'s | Space jet '+f.verticalLeft.toFixed(1)+'s | M3/M4/Q chute ∞'+(pad?' | E: Launch '+pad.id:'');}
   else if(flightFeedback){const f=flightFeedback.feedback(s);flight.textContent='E: '+f.rocket+' | Q: '+f.glide;}
   $('stats').textContent='Tick '+s.tick+' | VY '+s.velocity[1].toFixed(1)+' | Falls '+s.falls;
   $('identity').textContent=sim.settings.physicsVersion+' / '+sim.settings.hz+' Hz'+(recording?' / '+recording.identity.key:playback?' / '+playback.identity.key+' / REPLAY '+playback.ticks+'/'+playback.total:'');
@@ -333,11 +336,11 @@ try{
   $('loadreplay').disabled=$('savesettings').disabled=$('loadsettings').disabled=false;
   $('savereplay').onclick=()=>{try{const data=recording.exportReplay();downloadJSON(data,'tekkshot-'+data.identity.key+'-run.json');$('notice').textContent='Exported '+data.ticks+' recorded ticks (Tekkshot only).';}catch(e){$('notice').textContent=e.message;}};
   $('loadreplay').onchange=()=>readFileInput($('loadreplay'),TEKKSHOT_REPLAY_LIMITS.bytes,raw=>{
-   let candidate,scene=activeScene;try{candidate=prepareTekkshotPlayback(raw,scene);}catch(e){if(activeMap!=='yard'||legacyYard===yard)throw e;scene=legacyYard;candidate=prepareTekkshotPlayback(raw,scene);}
+   const {scene,playback:candidate}=prepareTekkshotPlaybackForScenes(raw,replayScenes);
    loadedScene=scene;
    loadedRun=candidate;$('playreplay').disabled=false;
-   $('replayinfo').textContent='Verified '+candidate.total+' ticks at '+candidate.identity.hz+' Hz • '+candidate.identity.key;
-   $('notice').textContent='Local run verified. Watch it without replacing your saved movement settings.';
+   $('replayinfo').textContent='Verified '+candidate.total+' ticks at '+candidate.identity.hz+' Hz • '+candidate.identity.key+' | '+(scene===activeScene?'Current layout':'Archived layout')+': '+(scene.id??scene.name);
+   $('notice').textContent=(scene===activeScene?'Local run verified.':'Local archived layout verified.')+' Watch it without replacing your live map or saved movement settings.';
   });
   $('playreplay').onclick=beginReplay;
   $('savesettings').onclick=()=>downloadJSON(settings.profile&&settings.profile.flightSuite===undefined&&flightDefault?settingsForProfile(settings.hz,selectedProfile(),'custom'):settings,'tekkshot-movement-settings.json');

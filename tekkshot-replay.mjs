@@ -108,3 +108,16 @@ export function prepareTekkshotPlayback(source,scene){
   }
  };
 }
+
+// Retained layouts are trusted, shipped scene descriptors only. Read the
+// recorded hash to choose exactly one, then perform the same full identity,
+// input, checkpoint and final-state validation as a current-layout run.
+// Never retry a malformed/divergent recording against a different layout.
+export function prepareTekkshotPlaybackForScenes(source,scenes){
+ if(typeof source!=='string'||source.length>TEKKSHOT_REPLAY_LIMITS.bytes)throw Error('Tekkshot replay size limit');
+ const requestedHash=JSON.parse(source)?.identity?.sceneHash;
+ if(typeof requestedHash!=='string'||!/^[a-f0-9]{16}$/.test(requestedHash))throw Error('Tekkshot replay identity mismatch');
+ const scene=scenes.find(candidate=>hashData(candidate)===requestedHash);
+ if(!scene)throw Error('Tekkshot replay identity mismatch: layout is not retained for this map');
+ return {scene,playback:prepareTekkshotPlayback(source,scene)};
+}
