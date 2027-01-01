@@ -24,6 +24,7 @@ import {createSpindleTrial,recordSpindleBest,spindleBest} from './tekkshot-chall
 import {createFullscreenControls} from './tekkshot-fullscreen.mjs';
 import {createWorldRenderer} from './render-world.mjs';
 import {createPresentationBuffer} from './presentation.mjs';
+import {createCameraBank,loadBank,saveBank} from './tekkshot-camera-bank.mjs';
 import {createSpeedLens,loadLensMode,saveLensMode,validLensMode} from './tekkshot-speed-lens.mjs';
 import {DEFAULT_KEYS,RIGHT_HAND_KEYS,KEY_ACTIONS,KEY_CHOICES,loadKeys,saveKeys,swapKey,keyName,keyboardDrive} from './tekkshot-keyboard.mjs';
 
@@ -55,7 +56,7 @@ const shiftDown=()=>pressed.has("ShiftLeft")||pressed.has("ShiftRight");
 let keyboardLayout=DEFAULT_KEYS;
 const sr50Down=()=>modern()?pressedMouse.has(2)||pressed.has(keyboardLayout.sr50):shiftDown();
 let lookControls=DEFAULT_LOOK;
-const speedLens=createSpeedLens();
+const speedLens=createSpeedLens(),cameraBank=createCameraBank();
 let importRevision=0;
 const fields={lock:"sr50HeadingLock",auto:"autoBhop",buffer:"jumpBufferSeconds",coyote:"coyoteSeconds",crouchheight:"crouchHalfHeight",gain:"launchGain",horizontal:"launchHorizontalMax",vertical:"launchVerticalMax",airassist:"airAssist",bulletmin:"bulletMinSpeed",bulletblend:"bulletBlend",rocketimpulse:"rocketImpulse",rocketheld:"rocketHeldPulse",rocketcooldown:"rocketCooldown",rocketcap:"rocketProjectionCap",wallgravity:"wallGravity",wallfall:"wallFallSpeed",glidegravity:"glideGravity",glidefall:"glideFallSpeed",glidebrake:"glideAirbrake"};
 const fullscreen=createFullscreenControls(document,navigator.keyboard);
@@ -159,7 +160,7 @@ function initPresentation(){
   flightCircuit=recording&&$('exhibition-enabled').checked&&flightKind?createFlightCircuit(recording.identity):null;exhibitionSave=null;
   combo=recording&&($('combo-enabled').checked||exhibition)?createMovementCombo(recording.identity.hz,{flight:modern()}):null;
   trial=chainProgress&&recording&&$('trial-enabled').checked?createSpindleTrial(recording.identity):null;trialSave=null;
-  presentation=createPresentationBuffer(sim.state);speedLens.reset(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=ctrlModifier=false;pressed.clear();pressedMouse.clear();
+  presentation=createPresentationBuffer(sim.state);speedLens.reset(sim.state);cameraBank.reset(sim.state);lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;accumulator=0;jumpTap=slideTap=rocketTap=ctrlModifier=false;pressed.clear();pressedMouse.clear();
   $('launch').textContent='No launch recorded';updateTrialRecords();updateExhibitionRecords();updatePassportRecords();updateCourierRecords();updateHUD();
 }
 function downloadJSON(data,name){
@@ -318,7 +319,7 @@ function begin(keyboard){
 const axis=(positive,negative)=>Number(pressed.has(positive))-Number(pressed.has(negative));
 function tick(){
   if(playback){
-   try{playback.step();}catch(e){pause();$('notice').textContent=e.message;return;}lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;presentation.advance(sim.state);speedLens.advance(sim.state,sim.settings.hz);updateHUD();
+   try{playback.step();}catch(e){pause();$('notice').textContent=e.message;return;}lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;presentation.advance(sim.state);speedLens.advance(sim.state,sim.settings.hz);cameraBank.advance(sim.state,sim.settings.hz);updateHUD();
    if(playback.done){pause();$('notice').textContent='Replay finished: '+playback.total+' ticks • '+playback.final;}
    return;
   }
@@ -335,7 +336,7 @@ function tick(){
   if(exhibition&&exhibition.result.status==='running'){const r=exhibition.observe(sim.state,combo.result);if(r.status==='complete'){exhibitionSave=recordExhibition(local(),recording.identity,r);updateExhibitionRecords();}}
   if(flightCircuit&&flightCircuit.result.status==='running'){const r=flightCircuit.observe(sim.state);if(r.status==='complete'){exhibitionSave=recordFlightCircuit(local(),recording.identity,r);updateExhibitionRecords();}}
   if(trial&&trial.result.status==='running'){const r=trial.advance(sim.state);if(r.status==='complete'){trialSave=recordSpindleBest(local(),recording.identity,r);updateTrialRecords();}}
-  jumpTap=slideTap=rocketTap=false;lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;presentation.advance(sim.state);speedLens.advance(sim.state,sim.settings.hz);updateHUD();
+  jumpTap=slideTap=rocketTap=false;lookYaw=sim.state.yaw;lookPitch=sim.state.pitch;presentation.advance(sim.state);speedLens.advance(sim.state,sim.settings.hz);cameraBank.advance(sim.state,sim.settings.hz);updateHUD();
 }
 function frame(now){
   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
@@ -343,7 +344,8 @@ function frame(now){
     accumulator+=dt;while(playing&&accumulator>=sim.settings.dt){accumulator-=sim.settings.dt;tick();}
   }
   const alpha=paused?1:accumulator/sim.settings.dt;
-  world.render(presentation.sample(alpha),{yaw:lookYaw,pitch:lookPitch,fov:speedLens.sample(alpha),speedFov:false,effects:.15,atmosphere:false});
+  world.render(presentation.sample(alpha),{yaw:lookYaw,pitch:lookPitch,fov:speedLens.sample(alpha),cameraBank:cameraBank.sample(alpha),speedFov:false,effects:.15,atmosphere:false});
+  const lensReadoutBank=$('lens-readout'),bankValue=String(world.camera.rotation.z);if(lensReadoutBank.dataset.bank!==bankValue)lensReadoutBank.dataset.bank=bankValue;
   const lensText='Camera FOV '+world.camera.fov.toFixed(1)+'°',lensReadout=$('lens-readout');
   if(lensReadout.textContent!==lensText)lensReadout.textContent=lensText;
   requestAnimationFrame(frame);
@@ -391,7 +393,7 @@ try{
   $('backend').value=initialBackend;
   world=createWorldRenderer({container:$('world'),pixelRatio:1,backend:initialBackend});
   world.onCanvasChange(()=>{if(playing)pause();});
-  showHudMode(loadHudMode(local()));const lensMode=loadLensMode(local());speedLens.setMode(lensMode);$('camera-lens').value=lensMode;showLookControls(loadLook(local()));mountKeyboardLayout();showSettings(loadTekkshotSettings(local()));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
+  showHudMode(loadHudMode(local()));const lensMode=loadLensMode(local());speedLens.setMode(lensMode);$('camera-lens').value=lensMode;const bankEnabled=loadBank(local());cameraBank.setEnabled(bankEnabled);$('camera-bank').checked=bankEnabled;showLookControls(loadLook(local()));mountKeyboardLayout();showSettings(loadTekkshotSettings(local()));newSimulation();world.load(activeScene,{name:activeScene.name,mode:'lab',theme:0});
   const ready=await world.ready;
   $('notice').textContent='Backend: '+ready.activeBackend+' | Keyboard-only: arrows look, '+[keyLabel('forward'),keyLabel('left'),keyLabel('back'),keyLabel('right')].join(' ')+' move.';
   $('play').disabled=$('keyboard').disabled=false;
@@ -412,6 +414,7 @@ try{
   $('landing-coach-enabled').onchange=updateHUD;
   $('hud-mode').onchange=()=>showHudMode($('hud-mode').value,true);
   $('camera-lens').onchange=()=>{const mode=$('camera-lens').value;if(!validLensMode(mode))return;speedLens.setMode(mode,sim.state);const stored=saveLensMode(local(),mode);$('notice').textContent=stored?'Camera feel saved locally; current run retained.':'Camera feel applied; local storage unavailable.';};
+  $('camera-bank').onchange=()=>{const enabled=$('camera-bank').checked;cameraBank.setEnabled(enabled,sim.state);$('notice').textContent=saveBank(local(),enabled)?'Camera bank saved locally; current run retained.':'Camera bank applied; local storage unavailable.';};
   for(const id of ['look-mouse','look-keyboard','look-invert'])$(id).onchange=updateLookControls;
   $('look-reset').onclick=()=>{showLookControls(DEFAULT_LOOK);updateLookControls();};
   $('pace-enabled').onchange=()=>{if(!playing)newSimulation();};

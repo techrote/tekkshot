@@ -293,7 +293,7 @@ export function createWorldRenderer({ container = document.body, pixelRatio = 1.
       camera.fov = clamp(options.fov ?? 90, 65, 115) + (options.speedFov === false ? 0 : Math.min(8, speed / 2200 * 8) * effects);
       camera.position.set(...state.position);
       camera.position.y += Number.isFinite(options.cameraHeightOffset) ? clamp(options.cameraHeightOffset, -48, 96) : 0;
-      camera.rotation.set(options.pitch ?? state.pitch ?? 0, options.yaw ?? state.yaw ?? 0, 0, 'YXZ');
+      camera.rotation.set(options.pitch ?? state.pitch ?? 0, options.yaw ?? state.yaw ?? 0, options.reducedMotion ? 0 : Number.isFinite(options.cameraBank) ? clamp(options.cameraBank,-.12,.12) : 0, 'YXZ');
       camera.far = 60000; scene.fog.density = 0.000075;
     }
     scene.fog.density *= Number.isFinite(options.fogStrength) ? clamp(options.fogStrength, 0, 2) : 1;

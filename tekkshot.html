@@ -28,7 +28,7 @@
  <label>Simulation <select id="hz"><option>66</option><option>100</option></select> Hz</label>
  <label>Renderer <select id="backend"><option value="webgpu">WebGPU preferred</option><option value="webgl">WebGL</option></select></label>
  <label>Play HUD <select id="hud-mode"><option value="compact">Compact (clear view)</option><option value="full">Detailed telemetry</option></select></label>
- <label>Camera feel <select id="camera-lens"><option value="momentum">Momentum (smooth speed lens)</option><option value="steady">Steady (fixed 95° FOV)</option><option value="wide">Wide (103° plus speed lens)</option></select></label>
+ <label>Camera feel <select id="camera-lens"><option value="momentum">Momentum (smooth speed lens)</option><option value="steady">Steady (fixed 95° FOV)</option><option value="wide">Wide (103° plus speed lens)</option></select></label> <label><input type="checkbox" id="camera-bank"> Subtle motion banking (optional)</label>
  <details style="grid-column:1/-1" id="keyboard-bindings"><summary>Keyboard bindings</summary><p id="bind-summary"></p><div class="form" id="bind-grid"></div><p class="hint">Choose physical letter keys; occupied keys swap. Shift, Space, mouse, arrow look, crouch, reset and Escape remain fixed. Browser shortcuts still apply; use C/X or V instead of Ctrl with a remapped letter.</p><button id="bind-default" type="button">Default WASD</button><button id="bind-right" type="button">Right-hand IJKL</button></details>
  <label>Alternate crouch key <select id="slidekey"><option value="KeyC">C</option><option value="KeyX">X</option></select></label>
  <label><input type="checkbox" id="fullscreen"> Fullscreen (optional; browser shortcuts still apply)</label>
