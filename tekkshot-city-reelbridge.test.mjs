@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,quenchLockCity,cityChunks} from './tekkshot-city.mjs';
+import {reelBridgeCity as city,quenchLockCity,cityChunks} from './tekkshot-city.mjs';
 import {REELBRIDGE_CHUNK,buildReelBridge} from './tekkshot-city-reelbridge.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
 import {hashData} from './replay.mjs';

@@ -31,7 +31,7 @@ test('shared collision scene owns every structural descriptor and decorative par
  assert.equal(world.triangles,120);
  assert.equal(compileCollisionWorld(filterpressCity).records.length,360,'Five physical Filter Press Arcade structures augment v24');
  assert.equal(compileCollisionWorld(quenchLockCity).records.length,364,'Four physical Quench Lock structures augment v25');
- assert.equal(world.records.length,367,'Three physical Reel Bridge structures augment v26');
+ assert.equal(world.records.length,370,'Three physical Accumulator Court structures augment v27');
  assert.deepEqual(city.spawn,[-950,16.01,850]);
  console.log(JSON.stringify({objects:ids.length,physicalRecords:world.records.length,rampTriangles:world.triangles,renderOnly:city.objects.filter(o=>o.decorative).length}));
 });
