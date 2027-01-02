@@ -107,6 +107,15 @@ export function surveyGuide(s,m){
  const level=Math.abs(dy)<=4?'Same level':dy>0?'Floor '+Math.round(dy)+' u above':'Floor '+Math.round(-dy)+' u below';
  return {distance,relative,bearing:compass(bearing),turn,level,atFloor:near&&Math.abs(dy)<=4&&s.contact==='GROUND'};
 }
+// A bounded local view of the same north-up authored plan. Keep the
+// district aspect ratio so changing scale does not resize the HUD.
+export function surveyViewport(bounds,position,scale='district'){
+ const {x,z,w,d}=bounds;
+ if(scale!=='local'||!finite3(position))return [x,z,w,d];
+ const width=w/4,depth=d/4;
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ return [clamp(position[0]-width/2,x,x+w-width),clamp(position[2]-depth/2,z,z+d-depth),width,depth];
+}
 export function mountSurveyMap(svg,scene){
  const plan=buildSurveyPlan(scene),{bounds:b}=plan;
  const shape=(tag,attributes)=>{const el=svg.ownerDocument.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attributes))el.setAttribute(k,String(v));return el;};
@@ -124,7 +133,7 @@ export function mountSurveyMap(svg,scene){
  }
  const arrow=shape('polygon',{points:'0,-68 -38,40 0,22 38,40',class:'survey-player'});
  svg.replaceChildren(floor,street,raised,ramps,markers,arrow);
- let activePin=null,layer='all';
+ let activePin=null,layer='all',scale='district',bounds=surveyViewport(b),lastView=bounds.join(' '),targetVisible=true;
  function setLayer(next){
   // Explicit display-only filter. Ramps stay visible in both modes because
   // their projections may cross elevation bands; no route is inferred.
@@ -137,8 +146,21 @@ export function mountSurveyMap(svg,scene){
   return true;
  }
  svg.setAttribute('data-survey-layer',layer);
- return {setLayer,get layer(){return layer;},update(s,target){
-  if(finite3(s.position)&&Number.isFinite(s.yaw))arrow.setAttribute('transform','translate('+s.position[0]+' '+s.position[2]+') rotate('+(-radToDeg(s.yaw))+')');
+ svg.setAttribute('data-survey-scale',scale);
+ function setScale(next){
+  if(!['district','local'].includes(next))return false;
+  if(next!==scale){
+   scale=next;svg.setAttribute('data-survey-scale',scale);
+   for(const m of surveyLandmarks(scene))pins.get(m.id).setAttribute('r',String((m.feature?17:29)*(scale==='local'?.5:1)));
+  }
+  return true;
+ }
+ return {setLayer,setScale,get layer(){return layer;},get scale(){return scale;},get targetVisible(){return targetVisible;},update(s,target){
+  bounds=surveyViewport(b,s.position,scale);
+  const viewport=bounds.join(' ');
+  if(viewport!==lastView){svg.setAttribute('viewBox',viewport);lastView=viewport;}
+  targetVisible=scale!=='local'||!finite3(target?.floor)||(target.floor[0]>=bounds[0]&&target.floor[0]<=bounds[0]+bounds[2]&&target.floor[2]>=bounds[1]&&target.floor[2]<=bounds[1]+bounds[3]);
+  if(finite3(s.position)&&Number.isFinite(s.yaw))arrow.setAttribute('transform','translate('+s.position[0]+' '+s.position[2]+') rotate('+(-radToDeg(s.yaw))+')'+(scale==='local'?' scale(0.5)':''));
   const next=pins.get(target?.id)||null;
   if(next!==activePin){activePin?.classList.remove('survey-selected');next?.classList.add('survey-selected');activePin=next;}
  }};

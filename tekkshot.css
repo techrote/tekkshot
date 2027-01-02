@@ -72,3 +72,10 @@ body.playing[data-hud="compact"] #survey-map{top:136px}
 #momentum-arrow{display:inline-block;flex:0 0 17px;text-align:center;font-size:19px;line-height:19px;color:#ffd58e;transform-origin:center}
 #momentum-arrow[hidden],#jet-ramp-readout[hidden]{display:none}
 #jet-ramp-readout{font-size:11px;color:#a6d9e3;line-height:1.25}
+/* In the local viewport retain the same visual legend without oversized
+   icons or strokes covering a narrow street opening. */
+#survey-svg[data-survey-scale="local"] .survey-building{stroke-width:2}
+#survey-svg[data-survey-scale="local"] .survey-upper{stroke-width:4;stroke-dasharray:7 4}
+#survey-svg[data-survey-scale="local"] .survey-ramps{stroke-width:2.5}
+#survey-svg[data-survey-scale="local"] .survey-pin{stroke-width:4}
+#survey-svg[data-survey-scale="local"] .survey-selected{stroke-width:9}

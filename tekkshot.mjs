@@ -153,7 +153,7 @@ function newSimulation(){
   if($('exhibition-flight-option').disabled)$('exhibition-kind').value='style';
   $('courier-enabled').disabled=$('courier-job').disabled=$('courier-express').disabled=!recording||activeMap!=='city';
   $('passport-enabled').disabled=!recording||activeMap!=='city';
-  $('survey-target').disabled=$('survey-map-enabled').disabled=$('survey-layer').disabled=!recording||activeMap!=='city';
+  $('survey-target').disabled=$('survey-map-enabled').disabled=$('survey-layer').disabled=$('survey-scale').disabled=!recording||activeMap!=='city';
   $('trial-enabled').disabled=!recording||activeMap!=='chain';
   initPresentation();
 }
@@ -260,7 +260,7 @@ function updateSurveyHUD(){
  const info=target?surveyGuide(sim.state,via??target.marker):null;
  guide.hidden=!info;
  if(info)guide.textContent=target.reason+' • '+target.marker.name+(via?' | Via '+via.name:'')+' | '+info.turn+' • '+Math.round(info.distance)+' u '+info.bearing+' | '+info.level+(info.atFloor&&!via?' • grounded at target':'');
- if(!map.hidden){surveyMap.setLayer($('survey-layer').value);$('survey-map-layer').textContent=$('survey-layer').selectedOptions[0].textContent;surveyMap.update(sim.state,target?.marker);$('survey-map-target').textContent=target?target.marker.name+' • floor '+target.marker.floor[1]+(via?' • Via '+via.name:''):'No marked destination';}
+ if(!map.hidden){surveyMap.setLayer($('survey-layer').value);surveyMap.setScale($('survey-scale').value);$('survey-map-layer').textContent=$('survey-scale').selectedOptions[0].textContent+' | '+$('survey-layer').selectedOptions[0].textContent;surveyMap.update(sim.state,target?.marker);$('survey-map-target').textContent=target?target.marker.name+' • floor '+target.marker.floor[1]+(via?' • Via '+via.name:'')+(!surveyMap.targetVisible?' (outside local view)':''):'No marked destination';}
 }
 function updateHUD(){
   const s=sim.state,p=sim.settings.tekkshotProfile;
@@ -432,7 +432,7 @@ try{
   $('courier-enabled').onchange=$('courier-job').onchange=$('courier-express').onchange=()=>{if(!playing)newSimulation();};
   $('passport-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('passport-guidance').onchange=()=>{updatePassportHUD();updateSurveyHUD();};
-  $('survey-target').onchange=$('survey-map-enabled').onchange=$('survey-layer').onchange=updateSurveyHUD;
+  $('survey-target').onchange=$('survey-map-enabled').onchange=$('survey-layer').onchange=$('survey-scale').onchange=updateSurveyHUD;
   $('trial-enabled').onchange=()=>{if(!playing)newSimulation();};
   $('profile').onchange=()=>{
    const mode=$('profile').value;

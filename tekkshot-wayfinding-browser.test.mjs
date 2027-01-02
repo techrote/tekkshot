@@ -36,6 +36,14 @@ try{
  const upper=await layerState();assert.equal(upper.grade,'none');assert.notEqual(upper.upper,'none');
  assert.equal(upper.ramps,all.ramps);assert.equal(upper.marker,all.marker);assert.equal(upper.selected,1);
  await page.selectOption('#survey-layer','all');assert.deepEqual(await layerState(),all);
+ const full=await page.locator('#survey-svg').getAttribute('viewBox'),targetBefore=await page.locator('#survey-guide').textContent();
+ await page.selectOption('#survey-scale','local');
+ const local=(await page.locator('#survey-svg').getAttribute('viewBox')).split(' ').map(Number);
+ assert.deepEqual(local.slice(2),[710,650]);assert.match(await page.locator('#survey-map-layer').textContent(),/Local streets/);
+ assert.equal(await page.locator('#survey-guide').textContent(),targetBefore);
+ assert.equal(await page.locator('#survey-svg .survey-selected').count(),1);
+ await page.selectOption('#survey-scale','district');assert.equal(await page.locator('#survey-svg').getAttribute('viewBox'),full);
+ assert.deepEqual(await layerState(),all);
  const before=await page.locator('#survey-svg .survey-player').getAttribute('transform');
  await page.click('#keyboard');await page.keyboard.down('w');
  try{await page.waitForFunction(before=>document.querySelector('#survey-svg .survey-player').getAttribute('transform')!==before,before,{timeout:30000});}
@@ -52,6 +60,7 @@ try{
  await page.selectOption('#profile','classic');assert.equal(await page.locator('#survey-guide').isVisible(),false);
  assert.equal(await page.locator('#survey-map-enabled').isDisabled(),true);
  assert.equal(await page.locator('#survey-layer').isDisabled(),true);
+ assert.equal(await page.locator('#survey-scale').isDisabled(),true);
  assert.deepEqual(errors,[]);
  console.log('Optional map, actual movement marker, waypoint change without reset, courier priority and classic opt-out verified.');
 }finally{await browser?.close();server.kill();}
