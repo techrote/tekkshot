@@ -18,6 +18,8 @@ Baseline identity: [Websurf exact 122bf49d5dab8577b4aa04b04a944472b9c63673](http
 
 **Gate:** runnable and traceable source baseline, separate game identity, donor checks intact or precisely documented with real reasons, initial targeted application smoke. No new mechanic counted from a name or docs.
 
+**Checkpoint 00:19:** distinct Tekkshot yard/identity and actual browser keyboard/WebGL witness; seed host CI green and focused regression green. Stage A largely evidenced, native WebGPU, full portable launcher and Tekkshot replay remain open. Stage B ground SR40/50, actual curved first-launch reward, auto-bhop and early input buffer delivered; remaining air/go-to-move systems continue below. See the WIP journal for exact measurements and limitations.
+
 ## B — The Tekkshot movement renaissance
 
 Build incremental state-machine extensions with physical velocity, contact and input edges. Default unlimited mobility, but potentially optional restrictions via distinct saved movement profiles. Units should remain coherent with donor physical state, and tune from observable motion. No hard-coded numeric guesses presented as established tuning.

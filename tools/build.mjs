@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { PHYSICS_VERSION } from '../simulation.mjs';
+import { TEKKSHOT_MOVEMENT_VERSION } from '../tekkshot-movement.mjs';
 import { XENO_DONOR_REVISION } from '../xenofx-cache.mjs';
 
 let commit = 'unversioned', sourceTree = null, sourceDirty = true;
@@ -21,6 +22,7 @@ files.push('tools/serve.mjs', 'tools/serve.py', '000PLAY.bat', 'start-websurf.cm
   'README.md', 'docs/OWNER-EVALUATOR.md', 'docs/PR-MERGEDOWN-2026-12-06.md', 'docs/COURSE-FOUNDRY.md',
   'docs/QUALIFICATION-RENAISSANCE-001.md', 'docs/evidence/movement-contract.md',
   'docs/surf-renaissance-001/RUNS-REPLAY-AND-FEEDBACK.md');
+files.push('docs/TEKKSHOT-EPIC.md','docs/TEKKSHOT-AGENT-GUIDE.md','docs/TEKKSHOT-DONOR.md','docs/TEKKSHOT-WIP.md');
 files.push('docs/COURSE-COLLECTION.md', 'docs/laboratory-inspection.md','docs/COURSE-FLOW-001.md');
 files.push('docs/surf-renaissance-001/ATTEMPT-LIBRARY.md');
 files.push('docs/movement-v4-boundaries.md', 'docs/generated-line-research.md',
@@ -68,5 +70,6 @@ await writeFile('dist/build-manifest.json', JSON.stringify({ name: 'WebSurf FORE
   commit, sourceTree, sourceDirty, contentDigest, packageVersion, physicsVersion: PHYSICS_VERSION,
   acceptedBaseline:'6aa5e558c07c9994f69af96a522671935afeaf0c',donor:{repository:'https://github.com/techrote/XenoField',revision:XENO_DONOR_REVISION,generation:'V4.4b',modified:false},
   disposition: 'Owner-authorized mainline mergedown; physical desktop-browser assessment pending',
+  tekkshot:{entry:'tekkshot.html',physicsVersion:TEKKSHOT_MOVEMENT_VERSION,disposition:'Movement calibration draft'},
   dependencies: { three: '0.170.0', runtimeNetwork: 'none' },renderers:['Three.js WebGL','WebSurf native WebGPU experimental'],files: checksums }, null, 2) + '\n');
 console.log(`Built ${files.length} files from ${commit}${sourceDirty ? ' (working-tree changes included; inspect checksums)' : ''}. No CDN or build tool is needed at runtime.`);
