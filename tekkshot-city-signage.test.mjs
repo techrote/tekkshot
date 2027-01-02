@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city} from './tekkshot-city.mjs';
+import {ductRiserCity as city} from './tekkshot-city.mjs';
 import {SIGNAGE_KIT,buildCitySignage} from './tekkshot-city-signage.mjs';
 import {createSimulation,compileCollisionWorld} from './simulation.mjs';
 import {TEKKSHOT_DEFAULT} from './tekkshot-movement.mjs';
