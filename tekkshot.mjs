@@ -19,7 +19,7 @@ import {createExhibition,exhibitionBest,recordExhibition} from './tekkshot-exhib
 import {createFlightCircuit,flightCircuitBest,recordFlightCircuit} from './tekkshot-flight-circuit.mjs';
 import {COURIER_JOBS,createCourier,courierCompleted,saveCourierCompletion,courierExpressBest,recordCourierExpress} from './tekkshot-courier.mjs';
 import {PASSPORT_LANDMARKS,createPassport,readPassport,savePassport} from './tekkshot-passport.mjs';
-import {chooseSurveyTarget,surveyGuide,mountSurveyMap,surveyLandmarks} from './tekkshot-wayfinding.mjs';
+import {chooseSurveyTarget,surveyGuide,mountSurveyMap,surveyLandmarks,createSurveyApproach} from './tekkshot-wayfinding.mjs';
 import {createSpindleTrial,recordSpindleBest,spindleBest} from './tekkshot-challenge.mjs';
 import {createFullscreenControls} from './tekkshot-fullscreen.mjs';
 import {createWorldRenderer} from './render-world.mjs';
@@ -40,6 +40,7 @@ $('maplink').href=activeMap==='yard'?'?map=city':'?map=yard';
 $('maplink').textContent=activeMap==='yard'?'Explore Sump Junction':'Return to Switchyard';
 $('survey-menu').hidden=activeMap!=='city';
 const surveyMap=activeMap==='city'?mountSurveyMap($('survey-svg'),activeScene):null;
+const surveyApproach=activeMap==='city'?createSurveyApproach(activeScene):null;
 const surveyDestinations=activeMap==='city'?surveyLandmarks(activeScene):PASSPORT_LANDMARKS;
 const surveyGroups=[['Passport landmarks',m=>!m.feature],['Exploration · grade connections',m=>m.feature]];
 for(const [label,include] of surveyGroups){
@@ -255,10 +256,11 @@ function updateSurveyHUD(){
  const active=Boolean(surveyMap&&recording);
  map.hidden=!active||!$('survey-map-enabled').checked;
  const target=active?chooseSurveyTarget(sim.state,{manual:$('survey-target').value,courierTarget:courier?.result.target,visited:passport?.result.visited,passportGuidance:$('passport-guidance').checked,landmarks:surveyDestinations}):null;
- const info=target?surveyGuide(sim.state,target.marker):null;
+ const via=target?surveyApproach?.(sim.state,target.marker):null;
+ const info=target?surveyGuide(sim.state,via??target.marker):null;
  guide.hidden=!info;
- if(info)guide.textContent=target.reason+' • '+target.marker.name+' | '+info.turn+' • '+Math.round(info.distance)+' u '+info.bearing+' | '+info.level+(info.atFloor?' • grounded at target':'');
- if(!map.hidden){surveyMap.setLayer($('survey-layer').value);$('survey-map-layer').textContent=$('survey-layer').selectedOptions[0].textContent;surveyMap.update(sim.state,target?.marker);$('survey-map-target').textContent=target?target.marker.name+' • floor '+target.marker.floor[1]:'No marked destination';}
+ if(info)guide.textContent=target.reason+' • '+target.marker.name+(via?' | Via '+via.name:'')+' | '+info.turn+' • '+Math.round(info.distance)+' u '+info.bearing+' | '+info.level+(info.atFloor&&!via?' • grounded at target':'');
+ if(!map.hidden){surveyMap.setLayer($('survey-layer').value);$('survey-map-layer').textContent=$('survey-layer').selectedOptions[0].textContent;surveyMap.update(sim.state,target?.marker);$('survey-map-target').textContent=target?target.marker.name+' • floor '+target.marker.floor[1]+(via?' • Via '+via.name:''):'No marked destination';}
 }
 function updateHUD(){
   const s=sim.state,p=sim.settings.tekkshotProfile;

@@ -1,6 +1,7 @@
 // Read-only Sump Junction survey. The plan depicts authored colliders, not a
 // navigable path or visibility guarantee. No physics, replay or input writes.
 import {PASSPORT_LANDMARKS} from './tekkshot-passport.mjs';
+import {PLAYER_CLEARANCE} from './simulation.mjs';
 // Optional exploration destinations: physically authored grade mouths, not
 // passport objectives. Feature IDs keep older replay layouts honest.
 const EXPLORATION_MARKERS=Object.freeze([
@@ -38,6 +39,47 @@ export function buildSurveyPlan(scene){
   }
  }
  return {bounds:rectangle(floor),street,raised,ramps};
+}
+// Local crossover advice only, based on the actual two arcade dividers and
+// standing capsule clearance. Cache authored solid rectangles once. This
+// is not pathfinding for the whole district, auto steering or a ranking aid.
+export function createSurveyApproach(scene){
+ const objects=scene?.objects??[],markers=surveyLandmarks(scene),north=markers.find(m=>m.id==='sorting-north'),south=markers.find(m=>m.id==='sorting-south');
+ if(!north||!south)return ()=>null;
+ const dividers=['sorting-arcade-west-divider','sorting-arcade-east-divider'].map(id=>objects.find(o=>o.id===id&&!o.decorative&&box(o)));
+ if(dividers.some(o=>!o))return ()=>null;
+ const roofs=[north.feature,south.feature].map(id=>objects.find(o=>o.id===id&&!o.decorative&&box(o)));
+ if(roofs.some(o=>!o))return ()=>null;
+ const lo=[Math.min(...roofs.map(o=>o.pos[0]-o.size[0]/2))-45,Math.min(...roofs.map(o=>o.pos[2]-o.size[2]/2))-15],
+ hi=[Math.max(...roofs.map(o=>o.pos[0]+o.size[0]/2))+45,Math.max(...roofs.map(o=>o.pos[2]+o.size[2]/2))+15];
+ // A small extra margin avoids directing a player exactly against a wall.
+ const pad=PLAYER_CLEARANCE+.25,rect=o=>{const r=rectangle(o);return {min:[r.x-pad,r.z-pad],max:[r.x+r.w+pad,r.z+r.d+pad]};};
+ const local=r=>r.min.every((v,i)=>v<=hi[i])&&r.max.every((v,i)=>v>=lo[i]);
+ const blockers=objects.filter(o=>!o.decorative&&box(o)&&o.id!=='district-subgrade'&&o.pos[1]-o.size[1]/2<2*PLAYER_CLEARANCE&&o.pos[1]+o.size[1]/2>0).map(rect).filter(local);
+ const hits=(a,b,r)=>{
+  let enter=0,exit=1;
+  for(let i=0;i<2;i++){
+   const d=b[i]-a[i];
+   if(Math.abs(d)<1e-9){if(a[i]<r.min[i]||a[i]>r.max[i])return false;continue;}
+   const q=(r.min[i]-a[i])/d,t=(r.max[i]-a[i])/d;
+   enter=Math.max(enter,Math.min(q,t));exit=Math.min(exit,Math.max(q,t));
+   if(enter>exit)return false;
+  }
+  return true;
+ };
+ const xz=m=>[m.floor[0],m.floor[2]];
+ return (state,target)=>{
+  if(!finite3(state?.position)||!Number.isFinite(state.tekkshotHalfHeight)||state.contact!=='GROUND'||
+     Math.abs(state.position[1]-state.tekkshotHalfHeight)>4)return null;
+  const here=[state.position[0],state.position[2]];
+  if(here.some((v,i)=>v<lo[i]||v>hi[i]))return null;
+  const destination=target?.id===north.id?north:target?.id===south.id?south:null;
+  if(!destination||!finite3(target.floor)||!target.floor.every((v,i)=>v===destination.floor[i]))return null;
+  const via=destination===north?south:north,goal=xz(destination),cross=xz(via);
+  if(!blockers.some(r=>hits(here,goal,r)))return null;
+  if(blockers.some(r=>hits(here,cross,r)||hits(cross,goal,r)))return null;
+  return via;
+ };
 }
 export function chooseSurveyTarget(state,{manual='',courierTarget=null,visited=null,passportGuidance=true,landmarks=PASSPORT_LANDMARKS}={}){
  const selected=landmarks.find(m=>m.id===manual);
