@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,bellowsCity,returnBendCity,spoolwayCity} from './tekkshot-city.mjs';
+import {sortingArcadeCity as city,bellowsCity,returnBendCity,spoolwayCity} from './tekkshot-city.mjs';
 import {surveyLandmarks,chooseSurveyTarget,surveyGuide,mountSurveyMap} from './tekkshot-wayfinding.mjs';
 import {PASSPORT_LANDMARKS} from './tekkshot-passport.mjs';
 import {createTekkshotRun} from './tekkshot-replay.mjs';

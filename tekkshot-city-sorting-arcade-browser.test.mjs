@@ -16,7 +16,7 @@ try{
  const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:180000});
  await page.goto(origin+'/tekkshot.html?map=city&renderer=webgl');await wait(()=>!document.querySelector('#keyboard').disabled);
  const actual=await page.evaluate(async()=>{const {city,bellowsCity}=await import('./tekkshot-city.mjs'),{hashData}=await import('./replay.mjs');const gl=document.createElement('canvas').getContext('webgl2'),ext=gl?.getExtension('WEBGL_debug_renderer_info');return {hashes:[city,bellowsCity].map(hashData),renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null};});
- assert.deepEqual(actual.hashes,['3d2c423df357e831','b47d0c319800055d']);assert.deepEqual(actual.hashes,[hashData(city),hashData(bellowsCity)]);assert.match(actual.renderer,/swiftshader/i);
+ assert.deepEqual(actual.hashes,['37a9d8159b60eb41','b47d0c319800055d']);assert.deepEqual(actual.hashes,[hashData(city),hashData(bellowsCity)]);assert.match(actual.renderer,/swiftshader/i);
  const upload=async(raw,label)=>{
   await page.locator('#loadreplay').setInputFiles({name:'sorting-arcade.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(raw))});
   await wait(key=>/Local .*verified/.test(document.querySelector('#notice').textContent)&&document.querySelector('#replayinfo').textContent.includes(key),raw.identity.key);

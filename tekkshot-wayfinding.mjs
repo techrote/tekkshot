@@ -10,7 +10,9 @@ const EXPLORATION_MARKERS=Object.freeze([
  ['bend-entry','Return Bend · north mouth',[1177,0,793],18,'return-bend-bank-0'],
  ['bend-exit','Return Bend · west mouth',[1005,0,962],18,'return-bend-bank-11'],
  ['sorting-north','Sorting Arcade · north lane',[820,0,715],18,'sorting-arcade-west-roof'],
- ['sorting-south','Sorting Arcade · south lane',[820,0,785],18,'sorting-arcade-east-roof']
+ ['sorting-south','Sorting Arcade · south lane',[820,0,785],18,'sorting-arcade-east-roof'],
+ ['duct-riser-entry','Duct Riser · street access',[92,0,-755],18,'duct-riser-ascent'],
+ ['duct-riser-deck','Duct Riser · upper walk',[92,54,-990],18,'duct-riser-deck-landing']
 ].map(([id,name,floor,radius,feature])=>Object.freeze({id,name,floor:Object.freeze(floor),radius,feature})));
 export function surveyLandmarks(scene){
  const present=new Set(scene?.objects?.filter(o=>!o.decorative).map(o=>o.id)??[]);

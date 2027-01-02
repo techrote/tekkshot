@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {city,bellowsCity,cityChunks} from './tekkshot-city.mjs';
+import {sortingArcadeCity as city,bellowsCity,cityChunks} from './tekkshot-city.mjs';
 import {SORTING_ARCADE_CHUNK,buildSortingArcade} from './tekkshot-city-sorting-arcade.mjs';
 import {arcadeRoute,blockedCenter,fastLane} from './tekkshot-city-sorting-arcade-witness.mjs';
 import {compileCollisionWorld} from './simulation.mjs';
@@ -9,7 +9,7 @@ import {prepareTekkshotPlaybackForScenes} from './tekkshot-replay.mjs';
 test('sorting arcade appends 14 physical parts and preserves exact v33 archive',()=>{
  const prefix='sorting-arcade-',old=compileCollisionWorld(bellowsCity),w=compileCollisionWorld(city);
  assert.equal(hashData(bellowsCity),'b47d0c319800055d');assert.equal(hashData(city),'3d2c423df357e831');
- assert.equal(cityChunks.at(-1),SORTING_ARCADE_CHUNK);
+ assert.equal(cityChunks.at(-2),SORTING_ARCADE_CHUNK);
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),bellowsCity.objects);
  assert.deepEqual(w.records.filter(r=>!r.object.id.startsWith(prefix)),old.records);
  assert.deepEqual(city.launchPads,bellowsCity.launchPads);assert.deepEqual(w.triggers,old.triggers);

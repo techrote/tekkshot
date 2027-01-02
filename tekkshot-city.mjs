@@ -50,7 +50,9 @@ export const RETURN_BEND_CITY_ID='tekkshot-city-sump-junction-return-bend-v32';
 import {BELLOWS_CHUNK,buildBellowsRun} from './tekkshot-city-bellows.mjs';
 export const BELLOWS_CITY_ID='tekkshot-city-sump-junction-bellows-run-v33';
 import {SORTING_ARCADE_CHUNK,buildSortingArcade} from './tekkshot-city-sorting-arcade.mjs';
-export const CITY_ID='tekkshot-city-sump-junction-sorting-arcade-v34';
+export const SORTING_ARCADE_CITY_ID='tekkshot-city-sump-junction-sorting-arcade-v34';
+import {DUCT_RISER_CHUNK,buildDuctRiser} from './tekkshot-city-duct-riser.mjs';
+export const CITY_ID='tekkshot-city-sump-junction-duct-riser-v35';
 const c={road:0x424c50,concrete:0x656766,steel:0x4e5759,secondary:0x394748,brick:0x68504a,rust:0x8f5e43,trim:0x93968c,black:0x272e30,glass:0x335257,vent:0x293b3d,hazard:0xb99849,paint:0xabb09a,light:0xe1cda0,roof:0x535d5f};
 const objects=[];
 const box=(id,kind,x0,x1,y0,y1,z0,z1,color,extra={})=>objects.push({id,kind,pos:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],size:[x1-x0,y1-y0,z1-z0],color,...extra});
@@ -251,7 +253,9 @@ const returnBendObjects=Object.freeze([...objects]);
 const bellows=buildBellowsRun();objects.push(...bellows.objects);
 const bellowsObjects=Object.freeze([...objects]);
 const sortingArcade=buildSortingArcade();objects.push(...sortingArcade.objects);const sa=sortingArcade.landmarks;const bl=bellows.landmarks;
-export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK,SOUTH_MANIFOLD_CHUNK,RIVET_HOLLOW_CHUNK,WEST_SLIPBANK_CHUNK,COUNTERFLOW_SPAN_CHUNK,RECUPERATOR_CHUNK,SWITCHGEAR_CHUNK,CONDENSATE_CHUNK,FILTERPRESS_CHUNK,QUENCH_LOCK_CHUNK,REELBRIDGE_CHUNK,ACCUMULATOR_CHUNK,FLUME_CHUNK,WEIGHLOCK_CHUNK,SPOOLWAY_CHUNK,RETURN_BEND_CHUNK,BELLOWS_CHUNK,SORTING_ARCADE_CHUNK]);
+const sortingArcadeObjects=Object.freeze([...objects]);
+const ductRiser=buildDuctRiser();objects.push(...ductRiser.objects);
+export const cityChunks=Object.freeze([MARKET_CHUNK,...RELAY_CHUNKS,...RAIL_CHUNKS,...DUCT_CHUNKS,SETTLER_CHUNK,TRANSFER_CHUNK,KILN_CHUNK,FREIGHT_LINK_CHUNK,CROSSDECK_CHUNK,KILOWATT_CHUNK,INTERLOCK_CHUNK,FANCOURT_CHUNK,PRESSYARD_CHUNK,EXCITER_CHUNK,SOUTH_MANIFOLD_CHUNK,RIVET_HOLLOW_CHUNK,WEST_SLIPBANK_CHUNK,COUNTERFLOW_SPAN_CHUNK,RECUPERATOR_CHUNK,SWITCHGEAR_CHUNK,CONDENSATE_CHUNK,FILTERPRESS_CHUNK,QUENCH_LOCK_CHUNK,REELBRIDGE_CHUNK,ACCUMULATOR_CHUNK,FLUME_CHUNK,WEIGHLOCK_CHUNK,SPOOLWAY_CHUNK,RETURN_BEND_CHUNK,BELLOWS_CHUNK,SORTING_ARCADE_CHUNK,DUCT_RISER_CHUNK]);
 export const cityWaypoints=Object.freeze({
  // The ordinary ring keeps its grade line beside the optional Bellows Run.
  loop:[[-950,850],[-950,-900],[950,-900],[950,850],[-950,850]],
@@ -343,7 +347,8 @@ export const weighlockCity=Object.freeze({id:WEIGHLOCK_CITY_ID,name:'Sump Juncti
 export const spoolwayCity=Object.freeze({...weighlockCity,id:SPOOLWAY_CITY_ID,objects:spoolwayObjects,launchPads:Object.freeze([...weighlockCity.launchPads,...spoolway.launchPads])});
 export const returnBendCity=Object.freeze({...spoolwayCity,id:RETURN_BEND_CITY_ID,objects:returnBendObjects});
 export const bellowsCity=Object.freeze({...returnBendCity,id:BELLOWS_CITY_ID,objects:bellowsObjects});
-export const city=Object.freeze({...bellowsCity,id:CITY_ID,objects:Object.freeze(objects)});
+export const sortingArcadeCity=Object.freeze({...bellowsCity,id:SORTING_ARCADE_CITY_ID,objects:sortingArcadeObjects});
+export const city=Object.freeze({...sortingArcadeCity,id:CITY_ID,objects:Object.freeze(objects)});
 
 // Replay-only v22 Chromium snapshot from the published pre-fix layout. Same
 // ID and collision geometry, but six decorative yaw doubles differed. Keep

@@ -10,7 +10,7 @@ const prefix='bellows-run-';
 test('Bellows Run is a free apron with native joined two-crest geometry and unchanged archives',()=>{
  const old=compileCollisionWorld(returnBendCity),w=compileCollisionWorld(city),built=buildBellowsRun();
  assert.equal(hashData(returnBendCity),'992f061169d0dd8d');assert.equal(hashData(city),'b47d0c319800055d');
- assert.equal(cityChunks.at(-2),BELLOWS_CHUNK);
+ assert.equal(cityChunks.at(-3),BELLOWS_CHUNK);
  assert.deepEqual(city.objects.filter(o=>!o.id.startsWith(prefix)),returnBendCity.objects);
  assert.deepEqual(city.objects.filter(o=>o.id.startsWith(prefix)),built.objects);
  assert.deepEqual(w.records.filter(r=>!r.object.id.startsWith(prefix)),old.records);
